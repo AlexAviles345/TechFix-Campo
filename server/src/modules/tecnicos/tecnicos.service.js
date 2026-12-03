@@ -1,6 +1,6 @@
 'use strict';
 
-const tecnicosRepository = require('../repositories/tecnicos.repository');
+const tecnicosRepository = require('./tecnicos.repository');
 
 function listar(filtroActivo) {
   return tecnicosRepository.obtenerTodos().then(function (tecnicos) {

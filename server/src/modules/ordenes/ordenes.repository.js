@@ -1,7 +1,7 @@
 'use strict';
 
-const database = require('../database/mysql');
-const clientesRepository = require('./clientes.repository');
+const database = require('../../database/mysql');
+const clientesRepository = require('../clientes/clientes.repository');
 
 const SELECT_ORDEN = `SELECT folio_orden, id_cliente, cliente_json, id_tecnico_asignado,
   tipo_recepcion, numero_serie, equipo_json, es_garantia, folio_garantia_origen,

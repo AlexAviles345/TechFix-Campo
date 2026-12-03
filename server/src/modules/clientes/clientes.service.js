@@ -1,6 +1,6 @@
 'use strict';
 
-const clientesRepository = require('../repositories/clientes.repository');
+const clientesRepository = require('./clientes.repository');
 
 function listar(filtroFrecuente) {
   return clientesRepository.obtenerTodos().then(function (clientes) {

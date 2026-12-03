@@ -1,6 +1,6 @@
 'use strict';
 
-const respuesta = require('../utils/respuesta');
+const respuesta = require('../../utils/respuesta');
 
 function obtener(req, res) {
   return respuesta.exito(res, { estado: 'ok', hora: Date.now() });

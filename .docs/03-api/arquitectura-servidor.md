@@ -36,10 +36,12 @@ server/
 │   ├── database/
 │   │   ├── mysql.js         Pool mysql2 y helper de transacciones
 │   │   └── schema.js        DDL idempotente + importación inicial de seed/*.json
-│   ├── routes/              salud · catálogo · técnicos · clientes · órdenes
-│   ├── controllers/         Adaptan HTTP hacia servicios
-│   ├── services/            Reglas, validaciones, idempotencia y transiciones
-│   ├── repositories/        Consultas SQL parametrizadas y mapeo dominio ↔ tablas
+│   ├── modules/             Módulos verticales por entidad
+│   │   ├── catalogo/        routes · controller · service · repository
+│   │   ├── clientes/        routes · controller · service · repository
+│   │   ├── tecnicos/        routes · controller · service · repository
+│   │   ├── ordenes/         routes · controller · service · repository
+│   │   └── salud/           routes · controller
 │   ├── docs/openapi.js      Contrato de Swagger/OpenAPI
 │   ├── middlewares/         Errores, 404 y logger
 │   └── utils/               Respuestas, ErrorHttp y validadores
@@ -47,7 +49,9 @@ server/
 └── test/                    Pruebas HTTP con repositorios dobles en memoria
 ```
 
-Flujo: `route → controller → service → repository → mysql2 → MySQL`.
+Cada módulo reúne el flujo vertical de su entidad: `route → controller → service → repository`. Los elementos transversales (`database`, `middlewares`, `utils` y `docs`) permanecen fuera de `modules/` para evitar dependencias circulares y duplicación.
+
+Las dependencias entre módulos se mantienen explícitas. Por ejemplo, `ordenes.service.js` consume el repositorio del catálogo para validar cotizaciones y `ordenes.repository.js` consume el repositorio de clientes para ejecutar el upsert dentro de la misma transacción. Ningún módulo importa controladores o rutas de otro módulo.
 
 ## Modelo relacional del servidor
 
@@ -102,4 +106,4 @@ Los archivos son sólo la fuente inicial; la operación normal lee y escribe MyS
 | **A3** | Docker Compose con API + MySQL, Jenkins, Nginx y Certbot. |
 | **A4** | Historial, detalle, movimientos, RN-06 y RN-07. |
 
-La migración de archivos JSON operativos a MySQL no cambia endpoints, nombres de campos ni responsabilidades de los integrantes; sólo reemplaza la implementación interna de `repositories/`.
+La migración de archivos JSON operativos a MySQL y la organización por módulos no cambian endpoints, nombres de campos ni responsabilidades de los integrantes; únicamente ordenan y encapsulan la implementación interna del servidor.

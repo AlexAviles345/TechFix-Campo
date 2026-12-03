@@ -44,6 +44,21 @@ Variables de `server/.env`:
 
 Al primer arranque, la API crea cinco tablas (`catalogo_servicios`, `tecnicos`, `clientes`, `ordenes`, `movimientos`) e importa `data/seed/*.json` únicamente cuando las tablas están vacías. La operación posterior ocurre exclusivamente en MySQL.
 
+## Organización por módulos
+
+El código de cada entidad está agrupado verticalmente en `src/modules/`:
+
+```text
+src/modules/
+├── catalogo/   catalogo.routes.js · catalogo.controller.js · catalogo.service.js · catalogo.repository.js
+├── clientes/   clientes.routes.js · clientes.controller.js · clientes.service.js · clientes.repository.js
+├── tecnicos/   tecnicos.routes.js · tecnicos.controller.js · tecnicos.service.js · tecnicos.repository.js
+├── ordenes/    ordenes.routes.js · ordenes.controller.js · ordenes.service.js · ordenes.repository.js
+└── salud/      salud.routes.js · salud.controller.js
+```
+
+Dentro de un módulo, la dirección es `routes → controller → service → repository`. Las carpetas `database/`, `middlewares/`, `utils/` y `docs/` son infraestructura compartida y permanecen fuera de los módulos.
+
 ## Swagger y OpenAPI
 
 - Interfaz Swagger UI: `http://localhost:3000/api-docs/`

@@ -1,6 +1,6 @@
 'use strict';
 
-const catalogoRepository = require('../repositories/catalogo.repository');
+const catalogoRepository = require('./catalogo.repository');
 
 function listar() {
   return catalogoRepository.obtenerTodos();

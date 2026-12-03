@@ -3,10 +3,10 @@
 const assert = require('node:assert/strict');
 const schema = require('../src/database/schema');
 const database = require('../src/database/mysql');
-const catalogoRepository = require('../src/repositories/catalogo.repository');
-const tecnicosRepository = require('../src/repositories/tecnicos.repository');
-const clientesRepository = require('../src/repositories/clientes.repository');
-const ordenesRepository = require('../src/repositories/ordenes.repository');
+const catalogoRepository = require('../src/modules/catalogo/catalogo.repository');
+const tecnicosRepository = require('../src/modules/tecnicos/tecnicos.repository');
+const clientesRepository = require('../src/modules/clientes/clientes.repository');
+const ordenesRepository = require('../src/modules/ordenes/ordenes.repository');
 
 schema.inicializarBaseDatos()
   .then(function () {

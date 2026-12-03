@@ -3,8 +3,8 @@
 const assert = require('node:assert/strict');
 const nodeTest = require('node:test');
 const crearApp = require('../src/app');
-const ordenesRepository = require('../src/repositories/ordenes.repository');
-const clientesRepository = require('../src/repositories/clientes.repository');
+const ordenesRepository = require('../src/modules/ordenes/ordenes.repository');
+const clientesRepository = require('../src/modules/clientes/clientes.repository');
 const repositoriosMemoria = require('./support/repositorios-memoria');
 
 let servidor;

@@ -1,6 +1,6 @@
 'use strict';
 
-const database = require('../database/mysql');
+const database = require('../../database/mysql');
 
 function obtenerTodos() {
   return database.consultar(

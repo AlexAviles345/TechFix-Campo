@@ -1,7 +1,7 @@
 'use strict';
 
 const express = require('express');
-const ordenesController = require('../controllers/ordenes.controller');
+const ordenesController = require('./ordenes.controller');
 
 const router = express.Router();
 router.get('/', ordenesController.listar);

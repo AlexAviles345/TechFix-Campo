@@ -2,10 +2,10 @@
 
 const fs = require('fs');
 const path = require('path');
-const catalogoRepository = require('../../src/repositories/catalogo.repository');
-const tecnicosRepository = require('../../src/repositories/tecnicos.repository');
-const clientesRepository = require('../../src/repositories/clientes.repository');
-const ordenesRepository = require('../../src/repositories/ordenes.repository');
+const catalogoRepository = require('../../src/modules/catalogo/catalogo.repository');
+const tecnicosRepository = require('../../src/modules/tecnicos/tecnicos.repository');
+const clientesRepository = require('../../src/modules/clientes/clientes.repository');
+const ordenesRepository = require('../../src/modules/ordenes/ordenes.repository');
 
 let datos;
 

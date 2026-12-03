@@ -1,9 +1,9 @@
 'use strict';
 
-const ordenesRepository = require('../repositories/ordenes.repository');
-const catalogoRepository = require('../repositories/catalogo.repository');
-const ErrorHttp = require('../utils/error-http');
-const validar = require('../utils/validar');
+const ordenesRepository = require('./ordenes.repository');
+const catalogoRepository = require('../catalogo/catalogo.repository');
+const ErrorHttp = require('../../utils/error-http');
+const validar = require('../../utils/validar');
 
 const ESTATUS = ['recibido', 'diagnostico', 'reparado', 'entregado'];
 const LIMITE_PREDETERMINADO = 50;

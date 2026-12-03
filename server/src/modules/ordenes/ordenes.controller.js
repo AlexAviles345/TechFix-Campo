@@ -1,7 +1,7 @@
 'use strict';
 
-const ordenesService = require('../services/ordenes.service');
-const respuesta = require('../utils/respuesta');
+const ordenesService = require('./ordenes.service');
+const respuesta = require('../../utils/respuesta');
 
 function crear(req, res, next) {
   return ordenesService.crear(req.body)
