@@ -56,7 +56,9 @@ src/modules/
 └── salud/      salud.routes.js · salud.controller.js
 ```
 
-Dentro de un módulo, la dirección es `routes → controller → service → repository`. Las carpetas `database/`, `middlewares/`, `utils/` y `docs/` son infraestructura compartida y permanecen fuera de los módulos.
+Dentro de un módulo, la dirección es `routes → controller → service → repository`. La infraestructura compartida permanece fuera de los módulos en `common/`, `database/`, `middlewares/` y `docs/`.
+
+`common/` separa responsabilidades transversales: `http/` contiene los DTO y el manejador de respuestas, `errors/` el error HTTP controlado y `validation/` los validadores reutilizables.
 
 ## Swagger y OpenAPI
 

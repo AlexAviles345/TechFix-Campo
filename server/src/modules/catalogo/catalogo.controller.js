@@ -1,11 +1,11 @@
 'use strict';
 
 const catalogoService = require('./catalogo.service');
-const respuesta = require('../../utils/respuesta');
+const responseHandler = require('../../common/http/response-handler');
 
 function listar(req, res, next) {
   return catalogoService.listar()
-    .then(function (catalogo) { return respuesta.exito(res, catalogo, 200, 'Catálogo de servicios obtenido.'); })
+    .then(function (catalogo) { return responseHandler.sendSuccess(res, catalogo, 200, 'Catálogo de servicios obtenido.'); })
     .catch(next);
 }
 

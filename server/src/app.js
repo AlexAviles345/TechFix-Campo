@@ -12,7 +12,7 @@ const ordenesRoutes = require('./modules/ordenes/ordenes.routes');
 const logger = require('./middlewares/logger');
 const notFound = require('./middlewares/not-found');
 const errorHandler = require('./middlewares/error-handler');
-const ErrorHttp = require('./utils/error-http');
+const HttpError = require('./common/errors/http-error');
 
 function obtenerOrigenesPermitidos() {
   return (process.env.CORS_ORIGINS || 'http://localhost:8080')
@@ -26,7 +26,7 @@ function configurarCors() {
   return cors({
     origin: function (origen, callback) {
       if (!origen || permitidos.indexOf(origen) !== -1) return callback(null, true);
-      return callback(new ErrorHttp(403, 'CORS_ORIGEN_NO_PERMITIDO', 'El origen no está autorizado para consumir la API.'));
+      return callback(new HttpError(403, 'CORS_ORIGEN_NO_PERMITIDO', 'El origen no está autorizado para consumir la API.'));
     },
     methods: ['GET', 'POST', 'OPTIONS'],
     allowedHeaders: ['Content-Type']

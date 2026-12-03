@@ -1,9 +1,9 @@
 'use strict';
 
-const respuesta = require('../utils/respuesta');
+const responseHandler = require('../common/http/response-handler');
 
 function notFound(req, res) {
-  return respuesta.error(req, res, 404, 'RUTA_NO_ENCONTRADA', 'La ruta solicitada no existe.');
+  return responseHandler.sendError(req, res, 404, 'RUTA_NO_ENCONTRADA', 'La ruta solicitada no existe.');
 }
 
 module.exports = notFound;

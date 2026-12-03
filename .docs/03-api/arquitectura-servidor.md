@@ -33,6 +33,10 @@ server/
 ├── src/
 │   ├── index.js             Inicializa esquema/semillas y arranca Express
 │   ├── app.js               CORS, JSON 5 MB, Swagger, rutas y errores
+│   ├── common/              Infraestructura transversal organizada por responsabilidad
+│   │   ├── http/            DTO de éxito/error y response-handler
+│   │   ├── errors/          HttpError para errores controlados
+│   │   └── validation/      Validadores reutilizables
 │   ├── database/
 │   │   ├── mysql.js         Pool mysql2 y helper de transacciones
 │   │   └── schema.js        DDL idempotente + importación inicial de seed/*.json
@@ -43,15 +47,14 @@ server/
 │   │   ├── ordenes/         routes · controller · service · repository
 │   │   └── salud/           routes · controller
 │   ├── docs/openapi.js      Contrato de Swagger/OpenAPI
-│   ├── middlewares/         Errores, 404 y logger
-│   └── utils/               DTO API, respuestas, ErrorHttp y validadores
+│   └── middlewares/         Errores, 404 y logger
 ├── data/seed/               JSON de catálogo, técnicos, clientes y órdenes
 └── test/                    Pruebas HTTP con repositorios dobles en memoria
 ```
 
-Cada módulo reúne el flujo vertical de su entidad: `route → controller → service → repository`. Los elementos transversales (`database`, `middlewares`, `utils` y `docs`) permanecen fuera de `modules/` para evitar dependencias circulares y duplicación.
+Cada módulo reúne el flujo vertical de su entidad: `route → controller → service → repository`. Los elementos transversales (`common`, `database`, `middlewares` y `docs`) permanecen fuera de `modules/` para evitar dependencias circulares y duplicación.
 
-`utils/api-response.js` y `utils/api-error.js` implementan en JavaScript Vanilla la envoltura uniforme del contrato. Los estados HTTP permanecen reales para que el Outbox distinga rechazos `4xx` de fallos reintentables `5xx`; el error público nunca incluye la traza del servidor.
+`common/http/api-success-response.js` y `common/http/api-error-response.js` implementan en JavaScript Vanilla la envoltura uniforme del contrato; `response-handler.js` es el único adaptador que escribe en Express. Los estados HTTP permanecen reales para que el Outbox distinga rechazos `4xx` de fallos reintentables `5xx`; el error público nunca incluye la traza del servidor.
 
 Las dependencias entre módulos se mantienen explícitas. Por ejemplo, `ordenes.service.js` consume el repositorio del catálogo para validar cotizaciones y `ordenes.repository.js` consume el repositorio de clientes para ejecutar el upsert dentro de la misma transacción. Ningún módulo importa controladores o rutas de otro módulo.
 

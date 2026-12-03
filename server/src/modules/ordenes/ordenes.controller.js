@@ -1,12 +1,12 @@
 'use strict';
 
 const ordenesService = require('./ordenes.service');
-const respuesta = require('../../utils/respuesta');
+const responseHandler = require('../../common/http/response-handler');
 
 function crear(req, res, next) {
   return ordenesService.crear(req.body)
     .then(function (resultado) {
-      return respuesta.exito(res, {
+      return responseHandler.sendSuccess(res, {
         folioOrden: resultado.orden.folioOrden,
         fechaRegistroServidor: resultado.orden.fechaRegistroServidor
       }, resultado.creada ? 201 : 200,
@@ -17,20 +17,20 @@ function crear(req, res, next) {
 
 function listar(req, res, next) {
   return ordenesService.listar(req.query)
-    .then(function (ordenes) { return respuesta.exito(res, ordenes, 200, 'Órdenes obtenidas.'); })
+    .then(function (ordenes) { return responseHandler.sendSuccess(res, ordenes, 200, 'Órdenes obtenidas.'); })
     .catch(next);
 }
 
 function obtener(req, res, next) {
   return ordenesService.obtener(req.params.folio)
-    .then(function (orden) { return respuesta.exito(res, orden, 200, 'Orden obtenida.'); })
+    .then(function (orden) { return responseHandler.sendSuccess(res, orden, 200, 'Orden obtenida.'); })
     .catch(next);
 }
 
 function crearMovimiento(req, res, next) {
   return ordenesService.crearMovimiento(req.params.folio, req.body)
     .then(function (resultado) {
-      return respuesta.exito(res, {
+      return responseHandler.sendSuccess(res, {
         idMovimiento: resultado.movimiento.idMovimiento,
         folioOrden: resultado.orden.folioOrden,
         estatusReparacion: resultado.orden.estatusReparacion
@@ -42,7 +42,7 @@ function crearMovimiento(req, res, next) {
 
 function bloquearEdicion(req, res) {
   res.set('Allow', 'GET');
-  return respuesta.error(req, res, 405, 'RN-07', 'Los datos originales de recepción no se pueden editar ni eliminar.');
+  return responseHandler.sendError(req, res, 405, 'RN-07', 'Los datos originales de recepción no se pueden editar ni eliminar.');
 }
 
 module.exports = {

@@ -1,9 +1,9 @@
 'use strict';
 
-const ApiSuccessResponse = require('./api-response');
-const ApiErrorResponse = require('./api-error');
+const ApiSuccessResponse = require('./api-success-response');
+const ApiErrorResponse = require('./api-error-response');
 
-function exito(res, data, status, mensaje, meta) {
+function sendSuccess(res, data, status, mensaje, meta) {
   const statusCode = status || 200;
   const cuerpo = statusCode === 201
     ? ApiSuccessResponse.created(data, mensaje)
@@ -11,7 +11,7 @@ function exito(res, data, status, mensaje, meta) {
   return res.status(statusCode).json(cuerpo);
 }
 
-function error(req, res, status, codigo, mensaje, detalles, alertaEspecial) {
+function sendError(req, res, status, codigo, mensaje, detalles, alertaEspecial) {
   const cuerpo = new ApiErrorResponse(
     req,
     status,
@@ -24,6 +24,6 @@ function error(req, res, status, codigo, mensaje, detalles, alertaEspecial) {
 }
 
 module.exports = {
-  exito: exito,
-  error: error
+  sendSuccess: sendSuccess,
+  sendError: sendError
 };

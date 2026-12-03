@@ -2,8 +2,8 @@
 
 const ordenesRepository = require('./ordenes.repository');
 const catalogoRepository = require('../catalogo/catalogo.repository');
-const ErrorHttp = require('../../utils/error-http');
-const validar = require('../../utils/validar');
+const ErrorHttp = require('../../common/errors/http-error');
+const validar = require('../../common/validation/validators');
 
 const ESTATUS = ['recibido', 'diagnostico', 'reparado', 'entregado'];
 const LIMITE_PREDETERMINADO = 50;
