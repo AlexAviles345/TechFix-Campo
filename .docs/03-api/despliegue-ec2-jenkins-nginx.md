@@ -132,6 +132,8 @@ services:
       - --collation-server=utf8mb4_0900_ai_ci
     volumes:
       - techfix-mysql-datos:/var/lib/mysql
+    networks:
+      - techfix-internal
     healthcheck:
       test: ["CMD-SHELL", "mysqladmin ping -h localhost -u root -p$${MYSQL_ROOT_PASSWORD} --silent"]
       interval: 10s
@@ -156,6 +158,8 @@ services:
       DB_CONNECTION_LIMIT: ${DB_CONNECTION_LIMIT:-10}
     ports:
       - "${PORT}:${PORT}"
+    networks:
+      - techfix-internal
     depends_on:
       mysql:
         condition: service_healthy
@@ -163,6 +167,12 @@ services:
 volumes:
   techfix-mysql-datos:
     external: true
+
+networks:
+  techfix-internal:
+    name: techfix-internal
+    driver: bridge
+    internal: true
 ```
 
 | Línea | Por qué |
@@ -171,6 +181,7 @@ volumes:
 | `restart: unless-stopped` | Si EC2 se reinicia, MySQL y la API se levantan solos. |
 | `ports: "${PORT}:${PORT}"` | Nginx llega al puerto **del host** con `host.docker.internal`. El puerto `3000` **no** se abre en el grupo de seguridad: solo Nginx lo usa. |
 | MySQL sin `ports` | `3306` sólo existe dentro de la red de Compose; no se abre en el host ni en el grupo de seguridad. |
+| `techfix-internal` | Compose crea una red bridge aislada (`internal: true`) para que sólo la API llegue a MySQL mediante el hostname `mysql`. |
 | `depends_on: service_healthy` | La API no arranca hasta que MySQL acepta conexiones. |
 | Volumen `external: true` | Compose no lo borra; tablas y órdenes sobreviven a `docker compose down`. |
 

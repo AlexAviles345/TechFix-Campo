@@ -13,6 +13,8 @@ services:
       - --collation-server=utf8mb4_0900_ai_ci
     volumes:
       - techfix-mysql-datos:/var/lib/mysql
+    networks:
+      - techfix-internal
     healthcheck:
       test: ["CMD-SHELL", "mysqladmin ping -h localhost -u root -p$${MYSQL_ROOT_PASSWORD} --silent"]
       interval: 10s
@@ -37,6 +39,8 @@ services:
       DB_CONNECTION_LIMIT: ${DB_CONNECTION_LIMIT:-10}
     ports:
       - "${PORT}:${PORT}"
+    networks:
+      - techfix-internal
     depends_on:
       mysql:
         condition: service_healthy
@@ -44,3 +48,9 @@ services:
 volumes:
   techfix-mysql-datos:
     external: true
+
+networks:
+  techfix-internal:
+    name: techfix-internal
+    driver: bridge
+    internal: true

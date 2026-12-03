@@ -26,7 +26,7 @@ server/
 ├── package-lock.json        Se versiona; las URLs resueltas usan npmmirror
 ├── .npmrc                   Mirror para instalaciones locales, Docker y Jenkins
 ├── Dockerfile               Imagen Node 20 Alpine de la API
-├── docker-compose.yml       techfix-api + techfix-mysql + volumen externo
+├── docker-compose.yml       API + MySQL + red interna + volumen externo
 ├── Jenkinsfile              Verificar → Parar → Construir → Levantar → Salud
 ├── deploy/environment/      Nginx + Certbot para ~/environment en EC2
 ├── .env.example             PORT, CORS y credenciales MySQL
@@ -74,14 +74,15 @@ La PWA vive en HTTPS, así que la API también debe tener HTTPS para evitar *mix
 | Pieza | Decisión |
 |---|---|
 | API | Contenedor `techfix-api`, construido desde `server/Dockerfile`. |
-| Base de datos | Contenedor oficial `mysql:8.4`, accesible sólo en la red interna de Compose. |
+| Base de datos | Contenedor oficial `mysql:8.4`, accesible sólo mediante `techfix-internal`. |
+| Red privada | Red bridge `techfix-internal` con `internal: true`, creada automáticamente por Compose. |
 | Datos | Volumen externo `techfix-mysql-datos` montado en `/var/lib/mysql`. |
 | Arranque | La API espera el healthcheck de MySQL antes de iniciar. |
 | CI/CD | Jenkins sobre `main`, usando `server/Jenkinsfile` y el Secret file `techfix-api-env`. |
 | HTTPS | Nginx + Let's Encrypt; `/api/` se dirige al puerto 3000 del host. |
 | URL | `https://<subdominio>.duckdns.org/api/v1`. |
 
-MySQL no publica el puerto `3306` en EC2 y no debe abrirse en el grupo de seguridad. Sólo `techfix-api` se conecta mediante el hostname interno `mysql`.
+MySQL no publica el puerto `3306` en EC2 y no debe abrirse en el grupo de seguridad. Sólo `techfix-api`, conectado a `techfix-internal`, llega mediante el hostname `mysql`.
 
 ## Datos semilla
 

@@ -129,7 +129,7 @@ npm run test:mysql
 ## Despliegue
 
 - `Dockerfile`: imagen de producción Node 20 Alpine.
-- `docker-compose.yml`: API, MySQL 8.4 y volumen externo `techfix-mysql-datos`.
+- `docker-compose.yml`: API y MySQL unidos por la red privada `techfix-internal`, más el volumen externo `techfix-mysql-datos`.
 - `Jenkinsfile`: verificación, pruebas, reconstrucción y comprobación de salud.
 - `deploy/environment/`: plantillas de Nginx y Certbot para EC2.
 
