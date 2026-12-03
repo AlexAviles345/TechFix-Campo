@@ -1,7 +1,6 @@
 'use strict';
 
 const ordenesRepository = require('../repositories/ordenes.repository');
-const clientesRepository = require('../repositories/clientes.repository');
 const catalogoRepository = require('../repositories/catalogo.repository');
 const ErrorHttp = require('../utils/error-http');
 const validar = require('../utils/validar');
@@ -188,8 +187,7 @@ function crear(entrada) {
       if (!resultado.creada && !esMismaRecepcion(resultado.orden, orden)) {
         throw new ErrorHttp(409, 'FOLIO_CONFLICTO', 'El folio ya está asociado a otra recepción.');
       }
-      return clientesRepository.upsert(orden.cliente)
-        .then(function () { return resultado; });
+      return resultado;
     });
 }
 
@@ -318,6 +316,9 @@ function crearMovimiento(folio, entrada) {
   }).then(function (resultado) {
     if (resultado.tipo === 'no_encontrada') {
       throw new ErrorHttp(404, 'NO_ENCONTRADO', 'La orden solicitada no existe.');
+    }
+    if (resultado.tipo === 'conflicto_movimiento') {
+      throw new ErrorHttp(409, 'MOVIMIENTO_CONFLICTO', 'El identificador del movimiento pertenece a otra orden.');
     }
     return resultado;
   });

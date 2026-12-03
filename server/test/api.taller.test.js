@@ -1,14 +1,10 @@
 'use strict';
 
-const fs = require('fs');
-const os = require('os');
-const path = require('path');
 const assert = require('node:assert/strict');
 const nodeTest = require('node:test');
 const crearApp = require('../src/app');
-const jsonRepository = require('../src/repositories/json.repository');
+const repositoriosMemoria = require('./support/repositorios-memoria');
 
-let directorioTemporal;
 let servidor;
 let baseUrl;
 
@@ -85,12 +81,7 @@ function crearMovimiento(id, folio, anterior, nuevo, pago, prueba) {
 
 nodeTest.before(function () {
   process.env.CORS_ORIGINS = 'http://localhost:8080';
-  return fs.promises.mkdtemp(path.join(os.tmpdir(), 'techfix-api-taller-'))
-    .then(function (directorio) {
-      directorioTemporal = directorio;
-      process.env.DATA_DIR = directorioTemporal;
-      return jsonRepository.inicializarDatos();
-    })
+  return repositoriosMemoria.inicializar()
     .then(function () {
       return new Promise(function (resolve) {
         servidor = crearApp().listen(0, '127.0.0.1', function () {
@@ -107,8 +98,6 @@ nodeTest.after(function () {
       if (error) reject(error);
       else resolve();
     });
-  }).then(function () {
-    return fs.promises.rm(directorioTemporal, { recursive: true, force: true });
   });
 });
 

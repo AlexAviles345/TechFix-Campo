@@ -1,11 +1,12 @@
 'use strict';
 
 const crearApp = require('./app');
-const jsonRepository = require('./repositories/json.repository');
+const schema = require('./database/schema');
+const database = require('./database/mysql');
 
 const puerto = Number(process.env.PORT || 3000);
 
-jsonRepository.inicializarDatos()
+schema.inicializarBaseDatos()
   .then(function () {
     const app = crearApp();
     app.listen(puerto, function () {
@@ -15,5 +16,13 @@ jsonRepository.inicializarDatos()
   })
   .catch(function (error) {
     console.error('No fue posible iniciar la API:', error);
-    process.exitCode = 1;
+    return database.cerrar().finally(function () { process.exitCode = 1; });
   });
+
+function cerrarServidor(senal) {
+  console.log('Cerrando conexiones por ' + senal + '.');
+  return database.cerrar().finally(function () { process.exit(0); });
+}
+
+process.on('SIGTERM', function () { cerrarServidor('SIGTERM'); });
+process.on('SIGINT', function () { cerrarServidor('SIGINT'); });
