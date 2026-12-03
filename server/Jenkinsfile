@@ -1,0 +1,93 @@
+pipeline {
+    agent any
+
+    environment {
+        COMPOSE_PROJECT_NAME = 'techfix'
+        COMPOSE_FILE = 'server/docker-compose.yml'
+        ENV_FILE = credentials('techfix-api-env')
+    }
+
+    stages {
+        stage('Verificar') {
+            steps {
+                echo 'Verificando restricciones y pruebas de la API...'
+                sh '''
+                    if grep -rnE "\\basync\\b|\\bawait\\b" server/src --include=*.js; then
+                        echo "Se encontró async/await: el despliegue se cancela"
+                        exit 1
+                    fi
+                    docker run --rm \
+                        -v "$WORKSPACE/server:/origen:ro" \
+                        -w /tmp/api \
+                        node:20-alpine \
+                        sh -c 'cp -R /origen/. . && npm ci && npm test'
+                '''
+            }
+        }
+
+        stage('Parar servicios') {
+            steps {
+                echo 'Deteniendo contenedores...'
+                sh '''
+                    docker compose -p ${COMPOSE_PROJECT_NAME} -f ${COMPOSE_FILE} --env-file ${ENV_FILE} down || true
+                '''
+            }
+        }
+
+        stage('Eliminar imagenes') {
+            steps {
+                echo 'Eliminando imágenes antiguas...'
+                sh '''
+                    IMAGES=$(docker compose -p ${COMPOSE_PROJECT_NAME} -f ${COMPOSE_FILE} --env-file ${ENV_FILE} config --images | sort -u)
+                    for IMAGE in $IMAGES; do
+                        echo "Eliminando imagen: $IMAGE"
+                        docker rmi "$IMAGE" || true
+                    done
+                '''
+            }
+        }
+
+        stage('Construir imágenes') {
+            steps {
+                echo 'Generando nuevas imágenes...'
+                sh '''
+                    docker compose -p ${COMPOSE_PROJECT_NAME} -f ${COMPOSE_FILE} --env-file ${ENV_FILE} build --no-cache
+                '''
+            }
+        }
+
+        stage('Levantar servicios') {
+            steps {
+                echo 'Levantando contenedores...'
+                sh '''
+                    docker compose -p ${COMPOSE_PROJECT_NAME} -f ${COMPOSE_FILE} --env-file ${ENV_FILE} up -d --force-recreate
+                '''
+            }
+        }
+
+        stage('Comprobar salud') {
+            steps {
+                echo 'Esperando a que la API responda...'
+                sh '''
+                    for i in $(seq 1 10); do
+                        if curl -fsS http://localhost:3000/api/v1/salud; then
+                            exit 0
+                        fi
+                        sleep 3
+                    done
+                    echo "La API no respondió en /api/v1/salud"
+                    exit 1
+                '''
+            }
+        }
+    }
+
+    post {
+        success {
+            echo 'Despliegue de la API finalizado'
+        }
+        failure {
+            echo 'Ocurrió un error en el despliegue de la API'
+        }
+    }
+}

@@ -14,8 +14,6 @@ let baseUrl;
 
 nodeTest.before(function () {
   process.env.CORS_ORIGINS = 'http://localhost:8080';
-  process.env.PUBLIC_API_URL = 'http://localhost:3000';
-
   return fs.promises.mkdtemp(path.join(os.tmpdir(), 'techfix-api-'))
     .then(function (directorio) {
       directorioTemporal = directorio;

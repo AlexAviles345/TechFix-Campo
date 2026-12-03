@@ -1,7 +1,6 @@
 'use strict';
 
 function crearDocumento() {
-  const urlPublica = process.env.PUBLIC_API_URL || 'http://localhost:3000';
   const metodoRecepcionBloqueado = {
     tags: ['Órdenes'],
     summary: 'Método bloqueado por RN-07',
@@ -21,7 +20,7 @@ function crearDocumento() {
       description: 'Contrato REST de TechFix Campo. La API recibe órdenes creadas sin conexión, conserva la idempotencia por folio y registra cada cambio de estatus como un movimiento independiente.'
     },
     servers: [
-      { url: urlPublica, description: 'Servidor configurado' },
+      { url: '/', description: 'Mismo servidor que publica Swagger' },
       { url: 'http://localhost:3000', description: 'Desarrollo local' }
     ],
     tags: [

@@ -1,0 +1,19 @@
+services:
+  techfix-api:
+    image: techfix-api:v1.0
+    build:
+      context: .
+    container_name: techfix-api
+    restart: unless-stopped
+    environment:
+      PORT: ${PORT}
+      CORS_ORIGINS: ${CORS_ORIGINS}
+      DATA_DIR: /app/data/db
+    ports:
+      - "${PORT}:${PORT}"
+    volumes:
+      - techfix-api-datos:/app/data/db
+
+volumes:
+  techfix-api-datos:
+    external: true
