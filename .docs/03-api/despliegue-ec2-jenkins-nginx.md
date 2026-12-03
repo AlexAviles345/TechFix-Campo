@@ -126,7 +126,7 @@ services:
       MYSQL_DATABASE: ${DB_NAME}
       MYSQL_USER: ${DB_USER}
       MYSQL_PASSWORD: ${DB_PASSWORD}
-      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD}
+      MYSQL_ROOT_PASSWORD: ${DB_PASSWORD}
     command:
       - --character-set-server=utf8mb4
       - --collation-server=utf8mb4_0900_ai_ci
@@ -135,7 +135,7 @@ services:
     networks:
       - techfix-internal
     healthcheck:
-      test: ["CMD-SHELL", "mysqladmin ping -h localhost -u root -p$${MYSQL_ROOT_PASSWORD} --silent"]
+      test: ["CMD-SHELL", "mysqladmin ping -h localhost -u\"$${MYSQL_USER}\" -p\"$${MYSQL_PASSWORD}\" --silent"]
       interval: 10s
       timeout: 5s
       retries: 12
@@ -417,15 +417,15 @@ PORT=3000
 CORS_ORIGINS=https://<usuario>.github.io
 DB_NAME=techfix_campo
 DB_USER=techfix
-DB_PASSWORD=<contraseña-larga-del-usuario>
-DB_ROOT_PASSWORD=<contraseña-root-distinta>
+DB_PASSWORD=<contraseña-larga-de-mysql>
 DB_CONNECTION_LIMIT=10
 ```
 
 - `CORS_ORIGINS` en producción lleva **solo** el origen de GitHub Pages: esquema y host, sin `/TechFix-Campo/` ni barra final. `http://localhost:8080` se queda en el `.env` local.
 - `DB_HOST` y `DB_PORT` no van en el secreto: Compose los fija como `mysql` y `3306` dentro de la red privada.
-- `DB_PASSWORD` y `DB_ROOT_PASSWORD` deben ser diferentes, largas y exclusivas para esta instancia. Nunca se versionan.
-- Para cambiar un valor, sube el archivo de nuevo en la misma credencial de Jenkins y pulsa **Construir ahora**. No hace falta hacer commit.
+- `DB_PASSWORD` es la única contraseña de MySQL: Compose la asigna al usuario de la API y a `root` durante la inicialización. Debe ser larga, exclusiva para esta instancia y nunca versionarse.
+- MySQL aplica esa contraseña al crear el volumen por primera vez; cambiar después el Secret file no modifica usuarios dentro de una base ya inicializada.
+- Para cambiar un valor que no sea la contraseña, sube el archivo de nuevo en la misma credencial de Jenkins y pulsa **Construir ahora**. No hace falta hacer commit.
 - Si `PORT` cambia, también cambia el `proxy_pass` de Nginx y el `curl` de la etapa "Comprobar salud". Lo más simple es dejarlo en `3000`.
 
 ## Procedimiento

@@ -38,8 +38,7 @@ Variables de `server/.env`:
 | `DB_PORT` | `3306` | Puerto interno de MySQL. |
 | `DB_NAME` | `techfix_campo` | Base creada por el contenedor. |
 | `DB_USER` | `techfix` | Usuario de la aplicación. |
-| `DB_PASSWORD` | `techfix_local` | Contraseña del usuario; usar un secreto fuerte en producción. |
-| `DB_ROOT_PASSWORD` | `techfix_root_local` | Sólo la consume el contenedor para inicializar MySQL. |
+| `DB_PASSWORD` | `techfix_local` | Única contraseña de MySQL; usar un secreto fuerte en producción. |
 | `DB_CONNECTION_LIMIT` | `10` | Máximo de conexiones del pool. |
 
 Al primer arranque, la API crea cinco tablas (`catalogo_servicios`, `tecnicos`, `clientes`, `ordenes`, `movimientos`) e importa `data/seed/*.json` únicamente cuando las tablas están vacías. La operación posterior ocurre exclusivamente en MySQL.
