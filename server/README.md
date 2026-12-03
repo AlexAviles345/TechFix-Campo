@@ -1,0 +1,110 @@
+# API de TechFix Campo
+
+API REST propia para recibir las órdenes offline de la PWA, consultar la carga del taller y registrar cambios de estatus. La implementación sigue el contrato de [`.docs/03-api/contrato-api.md`](../.docs/03-api/contrato-api.md).
+
+## Restricciones respetadas
+
+- Node.js 20 y Express 4.
+- Promesas con `.then()` y `.catch()`; no se usa `async`/`await`.
+- Fechas como epoch en milisegundos.
+- Importes calculados y comparados en centavos enteros.
+- Persistencia JSON detrás de repositorios y una cola de escritura.
+- Sin autenticación, porque está fuera del alcance de la actividad.
+
+## Ejecución local
+
+Requisitos: Node.js 20 o superior y npm.
+
+```bash
+cd server
+cp .env.example .env
+npm install
+npm run dev
+```
+
+La API queda disponible en `http://localhost:3000/api/v1`.
+
+Variables de `server/.env`:
+
+| Variable | Ejemplo | Uso |
+|---|---|---|
+| `PORT` | `3000` | Puerto HTTP. |
+| `CORS_ORIGINS` | `http://localhost:8080` | Orígenes permitidos, separados por comas. Deben coincidir exactamente. |
+| `DATA_DIR` | `./data/db` | Directorio generado para los archivos JSON de trabajo. |
+
+`data/db/` se crea al primer arranque copiando las cuatro colecciones de `data/seed/`. Está ignorado por Git para no versionar órdenes operativas.
+
+## Swagger y OpenAPI
+
+- Interfaz Swagger UI: `http://localhost:3000/api-docs/`
+- Contrato OpenAPI JSON: `http://localhost:3000/api-docs.json`
+- Fuente versionada: `src/docs/openapi.js`
+
+Swagger describe parámetros, cuerpos, esquemas, ejemplos, códigos HTTP y reglas de error de todos los endpoints. El botón **Try it out** utiliza el mismo servidor que publica la documentación.
+
+## Endpoints
+
+| Método | Ruta | Descripción | Estrategia del cliente |
+|---|---|---|---|
+| `GET` | `/api/v1/salud` | Salud usada por Jenkins y por la revisión previa a la defensa. | Network Only |
+| `GET` | `/api/v1/catalogo-servicios` | Tarifas y tiempos de servicio. | Cache First, TTL 12 h |
+| `GET` | `/api/v1/tecnicos?activo=true` | Técnicos, con filtro opcional. | Cache First, TTL 24 h |
+| `GET` | `/api/v1/clientes?frecuente=true` | Clientes, con filtro opcional. | Cache First, TTL 24 h |
+| `GET` | `/api/v1/ordenes` | Historial filtrable, sin fotografías base64. | Network First, FIFO 25 |
+| `GET` | `/api/v1/ordenes/:folio` | Orden completa con fotografías y movimientos. | Network First, FIFO 25 |
+| `POST` | `/api/v1/ordenes` | Alta idempotente por `folioOrden`. | Outbox / Background Sync |
+| `POST` | `/api/v1/ordenes/:folio/movimientos` | Cambio de estatus idempotente por `idMovimiento`. | Outbox / Background Sync |
+| `PUT`, `PATCH`, `DELETE` | `/api/v1/ordenes/:folio` | Bloqueados por RN-07. | Respuesta `405` |
+
+Los filtros de `GET /ordenes` son `estatus`, `numeroSerie`, `desde`, `idTecnico` y `limite` (máximo 100).
+
+## Respuestas y errores
+
+Éxito:
+
+```json
+{ "ok": true, "data": {} }
+```
+
+Error:
+
+```json
+{
+  "ok": false,
+  "error": {
+    "codigo": "RN-05",
+    "mensaje": "La orden requiere un anticipo mínimo del 30 %.",
+    "detalles": []
+  }
+}
+```
+
+| HTTP | Uso principal | Tratamiento del cliente |
+|---|---|---|
+| `200` | GET correcto o POST idempotente repetido | Sincronizado |
+| `201` | Orden o movimiento creado | Sincronizado |
+| `400` | Estructura, JSON o filtros inválidos | Rechazado |
+| `404` | Orden inexistente | Rechazado |
+| `405` | Edición bloqueada por RN-07 | Rechazado |
+| `409` | Folio en conflicto o transición inválida | Rechazado |
+| `413` | Cuerpo mayor a 5 MB | Rechazado |
+| `422` | Violación de RN-01, RN-03, RN-05 o RN-06 | Rechazado |
+| `5xx` | Error temporal del servidor | Pendiente para reintento |
+
+## Verificación
+
+```bash
+npm run check:async
+npm test
+```
+
+La suite usa el runner integrado de Node y directorios temporales. No modifica `data/db/` y cubre catálogos, Swagger, CORS, idempotencia, filtros, movimientos y RN-01/RN-03/RN-05/RN-06/RN-07.
+
+## Despliegue
+
+- `Dockerfile`: imagen de producción Node 20 Alpine.
+- `docker-compose.yml`: API y volumen externo `techfix-api-datos`.
+- `Jenkinsfile`: verificación, pruebas, reconstrucción y comprobación de salud.
+- `deploy/environment/`: plantillas de Nginx y Certbot para EC2.
+
+El procedimiento de infraestructura completo está en [despliegue-ec2-jenkins-nginx.md](../.docs/03-api/despliegue-ec2-jenkins-nginx.md).
