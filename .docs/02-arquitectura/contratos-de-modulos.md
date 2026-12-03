@@ -8,7 +8,7 @@ Todas las funciones asíncronas **regresan una Promesa**. Ninguna usa `async/awa
 
 ```javascript
 const CONFIG = {
-  API_BASE_URL,          // 'http://localhost:3000/api/v1' en localhost; URL HTTPS de producción en otro caso
+  API_BASE_URL,          // 'http://localhost:3000/api/v1' en localhost; 'https://<subdominio>.duckdns.org/api/v1' en otro caso
   DB_NAME: 'techfix-campo-db',
   DB_VERSION: 1,
   STORES: { CATALOGO: 'catalogo_servicios', CLIENTES: 'clientes_frecuentes',

@@ -73,7 +73,7 @@ client/
 
 ## Patrón de módulo (sin frameworks, sin ES Modules)
 
-Se usan **scripts clásicos** (como en las prácticas), porque `importScripts()` del Service Worker no carga ES Modules y el soporte de *module workers* en Safari es inconsistente. Para no llenar el ámbito global de funciones sueltas, **cada archivo expone un solo objeto**:
+Se usan **scripts clásicos**, porque `importScripts()` del Service Worker no carga ES Modules y el soporte de *module workers* en Safari es inconsistente. Para no llenar el ámbito global de funciones sueltas, **cada archivo expone un solo objeto**:
 
 ```javascript
 // js/helpers/geo-helper.js

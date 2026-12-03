@@ -26,7 +26,7 @@
 
 ### `GET /api/v1/salud`
 
-Verifica que la API está despierta (útil antes de la defensa si el hosting "duerme").
+Verifica que la API responde. La usan la etapa "Comprobar salud" del pipeline de Jenkins y la revisión previa a la defensa.
 `200 → { ok: true, data: { estado: 'ok', hora: 1764772320000 } }`
 
 ### `GET /api/v1/catalogo-servicios`
@@ -105,10 +105,15 @@ curl -X POST http://localhost:3000/api/v1/ordenes \
      -H "Content-Type: application/json" \
      -d @orden-ejemplo.json
 # Repetir el mismo POST debe dar 200, no 201 (idempotencia)
+
+# Producción (EC2 detrás de Nginx)
+curl https://<subdominio>.duckdns.org/api/v1/salud
 ```
 
 ## CORS y seguridad mínima
 
 - `cors({ origin: listaDeCORS_ORIGINS, methods: ['GET', 'POST'] })`. El origen de GitHub Pages es `https://<usuario>.github.io` (sin la ruta del repo).
-- `express.json({ limit: '5mb' })`: 3 fotos de ~800 px en JPEG 0.7 rondan 100–250 KB cada una en base64.
+- `express.json({ limit: '5mb' })`: 3 fotos de ~800 px en JPEG 0.7 rondan 100–250 KB cada una en base64. En producción, Nginx debe tener el mismo límite (`client_max_body_size 5m`). Si no, responde `413` sin cabeceras CORS y el cliente lo confunde con falta de red.
+- CORS lo resuelve **solo** Express. Nginx no agrega cabeceras `Access-Control-*`, porque saldrían duplicadas.
+- El manejador de `405` (RN-07) no debe interceptar `OPTIONS`: es el *preflight* que el navegador envía antes de cada `POST` con `Content-Type: application/json`.
 - Sin autenticación (fuera de alcance), pero nunca devolver trazas de error al cliente: el manejador de errores responde `500 INTERNO` con mensaje genérico y registra el detalle en consola.

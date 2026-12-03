@@ -28,7 +28,7 @@ API (admin) T0.3 A0         A1 ────────────────�
 |---|---|---|---|
 | T0.1 | Todos | Leer `.docs/` completo. Configurar `git config user.email` con su correo de GitHub. Revisar y aceptar las [decisiones de interpretación](../01-producto/decisiones-de-interpretacion.md). | — |
 | T0.2 | I1 | Workflow `deploy-pages.yml`, plantilla de PR, `client/js/config.js` inicial con todas las constantes de [contratos-de-modulos › CONFIG — js/config.js (I1, worker-safe)](../02-arquitectura/contratos-de-modulos.md#config--jsconfigjs-i1-worker-safe), `index.html` vacío con los `<script>` en orden. Activar Pages con *Source: GitHub Actions*. | `chore/deploy-pages-workflow` |
-| T0.3 | Admin | A0: congelar contrato de API y subir `server/data/seed/*.json`. Crear rama `develop`, protecciones de rama, etiquetas e Issues de todas las tareas. | `feat/api-estructura` |
+| T0.3 | Admin | A0: congelar contrato de API y subir `server/data/seed/*.json`. Elegir el subdominio de DuckDNS y comunicar a I1 la URL de producción de la API. Crear rama `develop`, protecciones de rama, etiquetas e Issues de todas las tareas. | `feat/api-estructura` |
 
 **Salida de la fase:** todos pueden clonar, levantar `client/` en `localhost:8080` y ver el `index.html` vacío; `CONFIG` existe.
 
@@ -73,7 +73,7 @@ A1 + T2.1 ──▶ T1.4 (caché TTL + hidratación de catálogo)
 | T4.3 | I4 | `vista-recepcion.js`: asistente (pasos 1, 2 y 6), RN-04 al capturar la serie, monta pasos 3 y 4 | T2.2, T4.2, T3.5* |
 | T4.4 | I4 | Paso 5 (cotización + anticipo) y confirmación → `OutboxService.registrarOrden` | T4.3, T2.3 |
 | A2 | Admin | `POST /ordenes` idempotente con validaciones | A1 |
-| A3 | Admin | API desplegada con HTTPS; I1 actualiza `CONFIG.API_BASE_URL` | A2 |
+| A3 | Admin | API en EC2: Docker, Jenkins con webhook y Nginx + Certbot (HTTPS). Primer build en verde ([despliegue-ec2-jenkins-nginx](../03-api/despliegue-ec2-jenkins-nginx.md)). I1 confirma que `CONFIG.API_BASE_URL` apunta a `https://<subdominio>.duckdns.org/api/v1`. | A2 |
 
 \* Mientras T3.5 no esté listo, I4 monta un marcador de posición que entregue una foto falsa (`'data:image/jpeg;base64,...'`). **Trabajar contra el contrato, no contra la implementación.**
 

@@ -77,7 +77,7 @@ Al cerrar cada hito del plan ([plan-de-trabajo](./plan-de-trabajo.md)):
 
 1. PR `develop → main` con título `Release vX.Y.Z — <hito>` (sin etiqueta: no es un cambio, es la publicación de los ya revisados).
 2. Antes de aprobar: prueba en un teléfono Android y uno iOS con la URL de GitHub Pages ([pruebas-en-dispositivos](../06-calidad/pruebas-en-dispositivos.md)).
-3. Al fusionar, el workflow publica en Pages.
+3. Al fusionar, el workflow de GitHub Actions publica `client/` en Pages y el webhook dispara a Jenkins, que redespliega la API en EC2 ([despliegue-ec2-jenkins-nginx](../03-api/despliegue-ec2-jenkins-nginx.md#ciclo-de-despliegue-continuo)). Revisa que ambos terminen en verde.
 4. Etiqueta la versión:
 
 ```bash
@@ -100,7 +100,7 @@ Las etiquetas sirven como **puntos de regreso**: si una refactorización rompe a
 ```bash
 git checkout main && git pull
 git checkout -b hotfix/sw-ruta-icono
-# corregir + subir VERSION en sw.js
+# corregir + subir VERSION en sw.js (si es del cliente); si es de la API, Jenkins redespliega al fusionar
 git push -u origin hotfix/sw-ruta-icono
 # PR → main. Al fusionar:
 git checkout develop && git pull && git merge origin/main && git push

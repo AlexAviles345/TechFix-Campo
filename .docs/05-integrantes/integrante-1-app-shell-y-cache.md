@@ -4,8 +4,6 @@
 
 Eres la base sobre la que trabajan los demás: si el shell, el Service Worker o el despliegue fallan, nadie puede probar en el teléfono. Por eso tus primeras tareas van **antes** que las de todos.
 
-**Apuntes de la materia para repasar:** Tema 2.4 (arquitectura mínima), 3.2 y 3.3 (Service Worker y su ciclo de vida), 4.1 (estrategias de caché), práctica 4.2 "caché sana" (TTL con `x-sw-timestamp`, FIFO, versionado), 5.2 (rutas en GitHub Pages) y 6.1 (manifest, `beforeinstallprompt`, iOS).
-
 ## Archivos que te pertenecen
 
 ```text
@@ -77,7 +75,7 @@ client/js/services/api-client.js
 
 2. `.github/workflows/verificar-pr.yml`: mismo job `verificar`, disparado con `on: pull_request` (ramas `develop` y `main`).
 3. `.github/pull_request_template.md` con la plantilla de [commits-y-pull-requests › Plantilla de PR](../04-proceso/commits-y-pull-requests.md#plantilla-de-pr).
-4. `client/js/config.js` con **todas** las constantes de [contratos-de-modulos › CONFIG — js/config.js (I1, worker-safe)](../02-arquitectura/contratos-de-modulos.md#config--jsconfigjs-i1-worker-safe). `API_BASE_URL` se decide con `self.location.hostname` (funciona en ventana y en el SW).
+4. `client/js/config.js` con **todas** las constantes de [contratos-de-modulos › CONFIG — js/config.js (I1, worker-safe)](../02-arquitectura/contratos-de-modulos.md#config--jsconfigjs-i1-worker-safe). `API_BASE_URL` se decide con `self.location.hostname` (funciona en ventana y en el SW): `localhost` → API local; cualquier otro host → la URL de producción `https://<subdominio>.duckdns.org/api/v1` que comunica el administrador en la fase 0 ([ejemplo](../03-api/despliegue-ec2-jenkins-nginx.md#d9--conectar-la-pwa)). Si esa URL cambia después, se sube `VERSION` en `sw.js`.
 5. `client/index.html` mínimo con los `<script>` comentados en el orden oficial.
 6. Settings → Pages → *Source: GitHub Actions*.
 
@@ -145,7 +143,7 @@ Depende de A4.
 
 ---
 
-## Errores típicos (vistos en las prácticas)
+## Errores típicos
 
 - Rutas con `/` inicial → 404 en GitHub Pages (`register('/sw.js')` busca en la raíz del dominio).
 - Olvidar subir `VERSION` → los teléfonos siguen con el JS viejo.

@@ -45,4 +45,4 @@ Responsable de ejecutarla: Integrante 4 (T4.7). Cada fila se prueba **offline** 
 | T-11 | Sin duplicados | Network → filtrar `POST` durante la sincronización en Chrome | Un solo `POST` por orden |
 | T-12 | Fallback | En Safari o Firefox: Offline → orden → Online | Se sincroniza por el evento `online` |
 | T-13 | Rechazo | Hacer que la API responda 422 (p. ej. anticipo alterado en consola) | `rechazado` con motivo en la bandeja |
-| T-14 | Reglas del curso | `grep -rnE "\basync\b\|\bawait\b" client/` | Sin resultados |
+| T-14 | Restricción de la actividad | `grep -rnE "\basync\b\|\bawait\b" client/` | Sin resultados |

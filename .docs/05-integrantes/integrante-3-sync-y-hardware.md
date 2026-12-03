@@ -4,8 +4,6 @@
 
 Tienes los dos momentos más vistosos de la demo: la cámara/GPS en la recepción y la orden que se sincroniza sola con la app cerrada. También tienes las preguntas más técnicas del interrogatorio (condición de carrera `sync` vs `online`, `playsinline`, compresión con `<canvas>`).
 
-**Apuntes de la materia para repasar:** Tema 5.3 y su práctica (Background Sync, `postMessage`, degradación elegante, `throw error`), Tema 6.1–6.2 y su práctica (cámara, pre-permiso, iOS), Tema 6.3 y su práctica (`geo-helper.js`, `accuracy`, Plan B).
-
 ## Archivos que te pertenecen
 
 ```text
@@ -35,7 +33,7 @@ client/sw.js  → solo el bloque entre "// === SYNC (Integrante 3) ===" y "// ==
 
 ### T3.1 · `camera-helper.js` — `feat/camara-helper`
 
-Parte del código de la práctica "Instalabilidad nativa y acceso ético a cámara" y conviértelo en módulo sin DOM propio (recibe el `<video>` por parámetro).
+Constrúyelo como módulo sin DOM propio (recibe el `<video>` por parámetro).
 
 - `iniciarCamara(video, modo)`: **primero** `detenerCamara(video)`; luego `getUserMedia({ video: { facingMode: { ideal: modo } }, audio: false })`; `video.srcObject = stream`; `video.play()` con `.catch`.
 - `alternarCamara(video)`: invierte `'environment'` ↔ `'user'` y reinicia (el `track.stop()` previo es obligatorio en iOS o da `NotReadableError`).
@@ -64,9 +62,9 @@ Parte del código de la práctica "Instalabilidad nativa y acceso ético a cáma
 
 ### T3.2 · `geo-helper.js` — `feat/geo-helper`
 
-Parte del código de la práctica 6.3 y agrega lo específico de RN-03.
+Además de la lectura de ubicación, incluye lo específico de RN-03.
 
-- `consultarEstadoPermisoGeo()` y `obtenerUbicacionActual(opciones)` como en la práctica (rechazo con `Error` que conserva `code` 1/2/3). Opciones por defecto: `enableHighAccuracy: true`, `timeout: 10000`, `maximumAge: 0` (la lectura debe ser **del momento** de la visita).
+- `consultarEstadoPermisoGeo()` y `obtenerUbicacionActual(opciones)` (rechazo con `Error` que conserva `code` 1/2/3). Opciones por defecto: `enableHighAccuracy: true`, `timeout: 10000`, `maximumAge: 0` (la lectura debe ser **del momento** de la visita).
 - `calcularDistanciaMetros` con Haversine:
 
   ```javascript

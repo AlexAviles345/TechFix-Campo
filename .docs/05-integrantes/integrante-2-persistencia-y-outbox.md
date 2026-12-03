@@ -4,8 +4,6 @@
 
 Eres el dueño de **los datos**. Si una orden se pierde, se duplica o se puede editar después de sincronizarse, es tu módulo el que falló. Tu código corre en dos contextos (ventana y Service Worker), así que `db-helper.js` debe ser **worker-safe**.
 
-**Apuntes de la materia para repasar:** Tema 5.1 (IndexedDB y mini-wrapper), Tema 5.2 y su práctica (patrón Outbox, `get` + `put` en la misma transacción), Tema 5.3 (por qué `db-helper.js` se importa en `sw.js`).
-
 ## Archivos que te pertenecen
 
 ```text

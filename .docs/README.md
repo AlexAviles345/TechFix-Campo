@@ -29,7 +29,8 @@ La especificación oficial está en [actividad_Inicial.md](./actividad_Inicial.m
 │   └── modelo-de-datos.md
 ├── 03-api/
 │   ├── arquitectura-servidor.md
-│   └── contrato-api.md
+│   ├── contrato-api.md
+│   └── despliegue-ec2-jenkins-nginx.md
 ├── 04-proceso/
 │   ├── plan-de-trabajo.md
 │   ├── flujo-de-ramas.md
@@ -70,6 +71,7 @@ La especificación oficial está en [actividad_Inicial.md](./actividad_Inicial.m
 |---|---|
 | [arquitectura-servidor](./03-api/arquitectura-servidor.md) | Stack, estructura de `server/`, despliegue, datos semilla y fases A0–A4. |
 | [contrato-api](./03-api/contrato-api.md) | Convenciones, códigos HTTP, endpoints con sus validaciones, CORS. |
+| [despliegue-ec2-jenkins-nginx](./03-api/despliegue-ec2-jenkins-nginx.md) | Despliegue en EC2: Dockerfile, Compose, Jenkinsfile, Nginx + Certbot (DuckDNS), webhook, pasos D1–D9, errores frecuentes y checklist. |
 
 ### 04 · Proceso
 
@@ -117,9 +119,11 @@ TechFix-Campo/
 │       ├── services/       # api-client, outbox-service, sync-cliente
 │       ├── domain/         # reglas de negocio puras (cotizador, estatus, métricas)
 │       └── ui/             # router, vistas y componentes de pantalla
-├── server/                 # API REST propia (Node.js)
+├── server/                 # API REST propia (Node.js); se despliega en EC2 con Jenkins, no en Pages
 │   ├── src/                # routes / controllers / services / repositories / middlewares / utils
-│   └── data/seed/          # Datos iniciales (catálogo, técnicos, clientes, órdenes)
+│   ├── data/seed/          # Datos iniciales (catálogo, técnicos, clientes, órdenes)
+│   ├── deploy/environment/ # Plantillas de Nginx + Certbot para ~/environment en EC2
+│   └── Dockerfile · docker-compose.yml · Jenkinsfile   (se agregan en A3)
 └── README.md               # README de entrega (esquema de Object Stores + estrategias de caché)
 ```
 

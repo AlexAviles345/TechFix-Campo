@@ -29,9 +29,10 @@ SERVIDORES
 
  +-----------------------------------+      +-----------------------------------+
  | GitHub Pages                      |      | API REST propia (server/)         |
- | https://<usuario>.github.io/      |      | https://<host-api>/api/v1         |
- |   TechFix-Campo/                  |      | Node.js, CORS solo github.io      |
- | Sirve únicamente client/          |      | Idempotente por folio/movimiento  |
+ | https://<usuario>.github.io/      |      | https://<subdominio>.duckdns.org  |
+ |   TechFix-Campo/                  |      |   /api/v1                         |
+ | Sirve únicamente client/          |      | EC2: Nginx (HTTPS) -> Docker Node |
+ | Publica: GitHub Actions           |      | Publica: Jenkins (webhook)        |
  +-----------------------------------+      +-----------------------------------+
 ```
 
@@ -41,7 +42,7 @@ SERVIDORES
 - El contrato de la API ([arquitectura-servidor](../03-api/arquitectura-servidor.md)) y el cliente que lo consume cambian en el mismo Pull Request si hace falta.
 - Cada integrante puede levantar la API en local (`server/`) y desarrollar contra ella.
 
-**Solo `client/` se publica en GitHub Pages.** El servidor se despliega aparte en un hosting con HTTPS (ver sección de despliegue).
+**Solo `client/` se publica en GitHub Pages.** El servidor se despliega aparte en una instancia EC2 con HTTPS (ver sección de despliegue).
 
 ## Despliegue
 
@@ -55,13 +56,16 @@ GitHub Pages con "Deploy from a branch" solo permite publicar la raíz o `/docs`
    - Publica la carpeta `client/` como sitio.
 3. URL final: `https://<usuario>.github.io/TechFix-Campo/`. Como la app usa rutas relativas (`./`), funciona dentro de ese subdirectorio y el *scope* del Service Worker queda en `/TechFix-Campo/`.
 
-> Trampa clásica de las prácticas: cualquier ruta que empiece con `/` (`/sw.js`, `/index.html`) apunta a `https://<usuario>.github.io/sw.js` y da 404. **Todas** las rutas del cliente empiezan con `./`.
+> Trampa clásica: cualquier ruta que empiece con `/` (`/sw.js`, `/index.html`) apunta a `https://<usuario>.github.io/sw.js` y da 404. **Todas** las rutas del cliente empiezan con `./`.
 
-### Servidor → hosting con HTTPS
+### Servidor → EC2 con Jenkins y Nginx
 
-- La PWA corre en HTTPS; el navegador bloquea llamadas a una API `http://` (*mixed content*). La API **debe** tener HTTPS público para que el teléfono la alcance el día de la defensa.
-- CORS: la API solo acepta el origen `https://<usuario>.github.io` y `http://localhost:8080` (desarrollo).
-- Detalles y recomendación de hosting en [arquitectura-servidor](../03-api/arquitectura-servidor.md).
+- La PWA corre en HTTPS y el navegador bloquea llamadas a una API `http://` (*mixed content*). La API **debe** tener HTTPS público para que el teléfono la alcance el día de la defensa.
+- Infraestructura: contenedor Docker de la API en una instancia EC2. Nginx hace de proxy inverso con un certificado de Let's Encrypt para un subdominio de DuckDNS. Jenkins redespliega con cada `push` a `main` (webhook).
+- La URL de producción queda escrita en `CONFIG.API_BASE_URL` (`client/js/config.js`). GitHub Pages no tiene variables de entorno.
+- CORS: la API solo acepta el origen `https://<usuario>.github.io` en producción y `http://localhost:8080` en desarrollo.
+- Un mismo PR de release (`develop → main`) publica ambas partes: GitHub Actions el cliente y Jenkins la API.
+- Procedimiento completo en [despliegue-ec2-jenkins-nginx](../03-api/despliegue-ec2-jenkins-nginx.md).
 
 ## Flujo extremo a extremo (el que se demuestra en la defensa)
 

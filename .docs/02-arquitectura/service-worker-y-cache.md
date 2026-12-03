@@ -21,7 +21,7 @@ petición
  └─ otro origen ───────────────────────────▶ no se intercepta
 ```
 
-## Pseudocódigo de referencia (basado en la práctica 4.2 "caché sana")
+## Pseudocódigo de referencia
 
 ```javascript
 function cacheFirstConTTL(request, ttlMs) {

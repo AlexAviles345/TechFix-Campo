@@ -211,7 +211,7 @@ Solo pueden cambiar, y **únicamente a través de `registrarMovimiento()`**: `es
 | `techfix-datos-v1` | URL completa de la API | `x-sw-timestamp` | Por TTL al consultar (se sobrescribe) |
 | `techfix-historial-v1` | URL completa con *query string* | `x-sw-timestamp` | FIFO al pasar de 25 entradas (`keys()[0]` es la más vieja) |
 
-Las respuestas de `fetch()` son inmutables: para inyectar `x-sw-timestamp` se lee el cuerpo con `.blob()` y se construye un `new Response(blob, { status, statusText, headers })` (práctica 4.2).
+Las respuestas de `fetch()` son inmutables: para inyectar `x-sw-timestamp` se lee el cuerpo con `.blob()` y se construye un `new Response(blob, { status, statusText, headers })`.
 
 ## Datos semilla
 

@@ -16,7 +16,8 @@ Recomendación: hacer la demo en **Android**, porque la actividad pide demostrar
 
 ### Checklist del día de la defensa
 
-- [ ] La API despierta: abrir `https://<host-api>/api/v1/salud` 5 minutos antes.
+- [ ] La instancia EC2 está **encendida** (los contenedores se levantan solos) y `https://<subdominio>.duckdns.org/api/v1/salud` responde desde el teléfono.
+- [ ] Datos del servidor reiniciados a la semilla si hubo pruebas ([despliegue-ec2-jenkins-nginx › Reiniciar los datos](../03-api/despliegue-ec2-jenkins-nginx.md#reiniciar-los-datos-a-la-semilla-antes-de-la-defensa)).
 - [ ] El teléfono abrió la app **con red** al menos una vez ese día (catálogos y entregas recientes hidratados).
 - [ ] Datos semilla con: cliente con coordenadas cerca del salón, serie con entrega < 30 días, servicios que sumen > $1,500.
 - [ ] Bandeja limpia de pruebas anteriores (Clear site data y reabrir con red, o reinstalar).

@@ -4,8 +4,6 @@
 
 Eres quien convierte los módulos técnicos de los demás en **el sistema que usa el técnico**. Tu código de `domain/` son funciones puras (sin DOM, sin IndexedDB, sin `fetch`): reciben datos y regresan resultados. Eso te permite probarlas desde la consola desde el primer día, sin esperar a nadie, y explicarlas con claridad en el interrogatorio.
 
-**Apuntes de la materia para repasar:** Tema 5.2 (flujo Outbox, para entender qué pasa al confirmar), Tema 2.2 (detección de características) y las secciones de reglas de negocio de la [actividad](../actividad_Inicial.md).
-
 ## Archivos que te pertenecen
 
 ```text
