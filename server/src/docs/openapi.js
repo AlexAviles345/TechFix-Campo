@@ -135,6 +135,7 @@ function crearDocumento() {
             201: { description: 'Orden creada.', content: { 'application/json': { schema: { $ref: '#/components/schemas/RespuestaOrdenCreada' } } } },
             400: { $ref: '#/components/responses/ErrorValidacion' },
             409: { description: 'El folio pertenece a otra recepción.', content: { 'application/json': { schema: { $ref: '#/components/schemas/RespuestaError' } } } },
+            413: { description: 'El cuerpo supera 5 MB.', content: { 'application/json': { schema: { $ref: '#/components/schemas/RespuestaError' } } } },
             422: { description: 'Incumplimiento de RN-01, RN-03 o RN-05.', content: { 'application/json': { schema: { $ref: '#/components/schemas/RespuestaError' } } } },
             500: { $ref: '#/components/responses/ErrorInterno' }
           }

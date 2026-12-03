@@ -9,6 +9,10 @@ function errorHandler(error, req, res, next) {
     return respuesta.error(res, 400, 'VALIDACION', 'El cuerpo JSON no tiene un formato válido.');
   }
 
+  if (error && (error.status === 413 || error.type === 'entity.too.large')) {
+    return respuesta.error(res, 413, 'CUERPO_DEMASIADO_GRANDE', 'El cuerpo de la petición supera el límite de 5 MB.');
+  }
+
   if (error && error.name === 'ErrorHttp') {
     return respuesta.error(res, error.status, error.codigo, error.message, error.detalles);
   }

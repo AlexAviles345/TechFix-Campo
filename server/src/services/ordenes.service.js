@@ -7,6 +7,10 @@ const ErrorHttp = require('../utils/error-http');
 const validar = require('../utils/validar');
 
 const ESTATUS = ['recibido', 'diagnostico', 'reparado', 'entregado'];
+const LIMITE_PREDETERMINADO = 50;
+const LIMITE_MAXIMO = 100;
+const ANTICIPO_UMBRAL_CENTAVOS = 150000;
+const ANTICIPO_PORCENTAJE = 0.30;
 
 function agregarError(errores, condicion, mensaje) {
   if (!condicion) errores.push(mensaje);
@@ -143,7 +147,7 @@ function validarCotizacion(orden, catalogo) {
   if (anticipo > totalEnviado || saldo !== totalEnviado - anticipo) {
     throw new ErrorHttp(422, 'RN-05', 'El saldo pendiente no coincide con el total menos el anticipo.');
   }
-  if (!orden.esGarantia && totalEnviado > 150000 && anticipo < Math.ceil(totalEnviado * 0.30)) {
+  if (!orden.esGarantia && totalEnviado > ANTICIPO_UMBRAL_CENTAVOS && anticipo < Math.ceil(totalEnviado * ANTICIPO_PORCENTAJE)) {
     throw new ErrorHttp(422, 'RN-05', 'La orden requiere un anticipo mínimo del 30 %.');
   }
 }
@@ -189,6 +193,139 @@ function crear(entrada) {
     });
 }
 
+function validarFiltros(filtros) {
+  if (filtros.estatus !== undefined && ESTATUS.indexOf(filtros.estatus) === -1) {
+    throw new ErrorHttp(400, 'VALIDACION', 'El filtro estatus no es válido.');
+  }
+  if (filtros.desde !== undefined && (!/^\d+$/.test(filtros.desde) || Number(filtros.desde) < 0)) {
+    throw new ErrorHttp(400, 'VALIDACION', 'El filtro desde debe ser epoch en milisegundos.');
+  }
+  if (filtros.limite !== undefined && (!/^\d+$/.test(filtros.limite) || Number(filtros.limite) < 1 || Number(filtros.limite) > LIMITE_MAXIMO)) {
+    throw new ErrorHttp(400, 'VALIDACION', 'El límite debe ser un entero entre 1 y 100.');
+  }
+}
+
+function resumirOrden(orden) {
+  const resumen = JSON.parse(JSON.stringify(orden));
+  const fotos = resumen.equipo && Array.isArray(resumen.equipo.fotosEvidenciaBase64)
+    ? resumen.equipo.fotosEvidenciaBase64
+    : [];
+  resumen.equipo.totalFotos = fotos.length;
+  delete resumen.equipo.fotosEvidenciaBase64;
+  delete resumen.movimientos;
+  return resumen;
+}
+
+function listar(filtros) {
+  validarFiltros(filtros);
+  const desde = filtros.desde === undefined ? undefined : Number(filtros.desde);
+  const limite = filtros.limite === undefined ? LIMITE_PREDETERMINADO : Number(filtros.limite);
+
+  return ordenesRepository.obtenerTodos().then(function (ordenes) {
+    return ordenes
+      .filter(function (orden) { return !filtros.estatus || orden.estatusReparacion === filtros.estatus; })
+      .filter(function (orden) { return !filtros.numeroSerie || orden.equipo.numeroSerie === filtros.numeroSerie; })
+      .filter(function (orden) { return !filtros.idTecnico || orden.idTecnicoAsignado === filtros.idTecnico; })
+      .filter(function (orden) {
+        if (desde === undefined) return true;
+        const fecha = orden.estatusReparacion === 'entregado' ? orden.fechaEntrega : orden.fechaRecepcion;
+        return validar.esNumeroFinito(fecha) && fecha >= desde;
+      })
+      .sort(function (a, b) {
+        const fechaA = a.fechaEntrega || a.fechaRecepcion;
+        const fechaB = b.fechaEntrega || b.fechaRecepcion;
+        return fechaB - fechaA;
+      })
+      .slice(0, limite)
+      .map(resumirOrden);
+  });
+}
+
+function obtener(folio) {
+  return ordenesRepository.buscarPorFolio(folio).then(function (orden) {
+    if (!orden) throw new ErrorHttp(404, 'NO_ENCONTRADO', 'La orden solicitada no existe.');
+    return orden;
+  });
+}
+
+function validarEstructuraMovimiento(movimiento, folio) {
+  const errores = [];
+  agregarError(errores, movimiento && typeof movimiento === 'object' && !Array.isArray(movimiento), 'El cuerpo debe ser un movimiento.');
+  if (!movimiento || typeof movimiento !== 'object' || Array.isArray(movimiento)) {
+    throw new ErrorHttp(400, 'VALIDACION', 'El movimiento no tiene una estructura válida.', errores);
+  }
+
+  agregarError(errores, validar.esCadenaNoVacia(movimiento.idMovimiento), 'idMovimiento es obligatorio.');
+  agregarError(errores, movimiento.folioOrden === folio, 'folioOrden debe coincidir con el folio de la ruta.');
+  agregarError(errores, validar.esCadenaNoVacia(movimiento.numeroSerie), 'numeroSerie es obligatorio.');
+  agregarError(errores, ESTATUS.indexOf(movimiento.estatusAnterior) !== -1, 'estatusAnterior no es válido.');
+  agregarError(errores, ESTATUS.indexOf(movimiento.estatusNuevo) !== -1, 'estatusNuevo no es válido.');
+  agregarError(errores, validar.esNumeroFinito(movimiento.fecha), 'fecha debe ser epoch en milisegundos.');
+  agregarError(errores, validar.esCadenaNoVacia(movimiento.idTecnico), 'idTecnico es obligatorio.');
+  agregarError(errores, validar.esNumeroFinito(movimiento.pagoRecibido) && movimiento.pagoRecibido >= 0, 'pagoRecibido debe ser un número no negativo.');
+
+  if (errores.length > 0) {
+    throw new ErrorHttp(400, 'VALIDACION', 'El movimiento contiene campos faltantes o inválidos.', errores);
+  }
+}
+
+function prepararMovimiento(entrada) {
+  const movimiento = JSON.parse(JSON.stringify(entrada));
+  delete movimiento.estatusSync;
+  delete movimiento.motivoRechazo;
+  delete movimiento.fechaSincronizacion;
+  movimiento.origen = 'local';
+  return movimiento;
+}
+
+function validarYAplicarMovimiento(orden, movimiento) {
+  const indiceActual = ESTATUS.indexOf(orden.estatusReparacion);
+  const siguiente = ESTATUS[indiceActual + 1];
+
+  if (movimiento.numeroSerie !== orden.equipo.numeroSerie) {
+    throw new ErrorHttp(409, 'TRANSICION_INVALIDA', 'El número de serie no corresponde a la orden.');
+  }
+  if (movimiento.estatusAnterior !== orden.estatusReparacion || movimiento.estatusNuevo !== siguiente) {
+    throw new ErrorHttp(409, 'TRANSICION_INVALIDA', 'El movimiento no corresponde a la siguiente transición de la orden.');
+  }
+
+  const saldo = validar.aCentavos(orden.saldoPendiente);
+  const pago = validar.aCentavos(movimiento.pagoRecibido);
+  if (pago > saldo) {
+    throw new ErrorHttp(422, 'RN-06', 'El pago recibido no puede superar el saldo pendiente.');
+  }
+  if (movimiento.estatusNuevo === 'entregado') {
+    if (saldo - pago !== 0) {
+      throw new ErrorHttp(422, 'RN-06', 'No se puede entregar un equipo con saldo pendiente.');
+    }
+    if (!movimiento.pruebaFuncional || movimiento.pruebaFuncional.confirmada !== true) {
+      throw new ErrorHttp(422, 'RN-06', 'La entrega requiere confirmar la prueba funcional del equipo.');
+    }
+  }
+
+  orden.estatusReparacion = movimiento.estatusNuevo;
+  orden.saldoPendiente = (saldo - pago) / 100;
+  if (movimiento.pruebaFuncional) orden.pruebaFuncional = movimiento.pruebaFuncional;
+  if (movimiento.estatusNuevo === 'entregado') orden.fechaEntrega = movimiento.fecha;
+}
+
+function crearMovimiento(folio, entrada) {
+  validarEstructuraMovimiento(entrada, folio);
+  const movimiento = prepararMovimiento(entrada);
+
+  return ordenesRepository.registrarMovimiento(folio, movimiento, function (orden) {
+    validarYAplicarMovimiento(orden, movimiento);
+  }).then(function (resultado) {
+    if (resultado.tipo === 'no_encontrada') {
+      throw new ErrorHttp(404, 'NO_ENCONTRADO', 'La orden solicitada no existe.');
+    }
+    return resultado;
+  });
+}
+
 module.exports = {
-  crear: crear
+  crear: crear,
+  listar: listar,
+  obtener: obtener,
+  crearMovimiento: crearMovimiento
 };
