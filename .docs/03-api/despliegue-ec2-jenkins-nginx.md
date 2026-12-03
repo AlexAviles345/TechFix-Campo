@@ -8,7 +8,7 @@ Este documento describe cómo publicar la API en una instancia EC2:
 - **Jenkins** para el despliegue continuo: pipeline declarativo disparado por un webhook de GitHub, con el `.env` guardado como *Secret file*.
 - **Nginx** como proxy inverso con HTTPS: certificado de Let's Encrypt emitido con Certbot para un subdominio de DuckDNS apuntado a una IP elástica.
 
-Los datos de la API son archivos JSON en un volumen Docker. Como el repositorio es un monorepo, todo lo del servidor vive en `server/`.
+Los datos operativos viven en MySQL 8.4 LTS dentro de un contenedor privado. Un volumen Docker externo conserva `/var/lib/mysql` entre despliegues. Los JSON de `server/data/seed/` se usan únicamente para poblar tablas vacías en el primer arranque.
 
 ## Qué cambia y qué no cambia para la actividad
 
@@ -39,11 +39,12 @@ Lo único del cliente que depende de esto es **una constante**: `CONFIG.API_BASE
                               +-------------+-------------+   |   Secret file 'techfix-api-env'                  |
                                             |                 |        | docker compose (proyecto techfix)       |
                                   descarga la PWA             |        v                                         |
-                                            v                 |  techfix-api (contenedor Node) :3000             |
-                              +---------------------------+   |   volumen externo techfix-api-datos (JSON)       |
+                                            v                 |  techfix-api (Node) :3000 -> mysql:3306           |
+                              +---------------------------+   |  techfix-mysql (MySQL 8.4, red interna)          |
                               | Teléfono (PWA instalada)  |   |        ^                                         |
                               |  fetch HTTPS a la API     |---|--> nginx :443 /api/ --> host.docker.internal:3000|
-                              +---------------------------+   |    nginx :80 -> 301 a HTTPS + desafío ACME       |
+                              +---------------------------+   |  volumen externo techfix-mysql-datos             |
+                                                              |    nginx :80 -> 301 a HTTPS + desafío ACME       |
                                                               |    certbot (renueva cada 12 h)                   |
                                                               |    (~/environment, montado a mano una vez)       |
                                                               +--------------------------------------------------+
@@ -52,7 +53,8 @@ Lo único del cliente que depende de esto es **una constante**: `CONFIG.API_BASE
 | Pieza | Quién la administra | Nota |
 |---|---|---|
 | `techfix-api` (contenedor Node) | **Jenkins**, con `server/docker-compose.yml` | Se recrea en cada despliegue |
-| Volumen `techfix-api-datos` | Manual, se crea una vez (`external: true`) | Compose no lo crea ni lo borra: los datos sobreviven a los despliegues |
+| `techfix-mysql` (MySQL 8.4) | **Jenkins/Compose** | No publica `3306`; sólo la API accede por la red interna |
+| Volumen `techfix-mysql-datos` | Manual, se crea una vez (`external: true`) | Conserva `/var/lib/mysql` aunque Compose recree los contenedores |
 | `nginx` + `certbot` en `~/environment` | Manual, una vez | Independientes del pipeline |
 | Jenkins | Servicio `systemd` de Ubuntu | Arranca solo con la instancia |
 
@@ -62,7 +64,7 @@ Lo único del cliente que depende de esto es **una constante**: `CONFIG.API_BASE
 server/
 ├── Dockerfile                    Imagen de la API
 ├── .dockerignore
-├── docker-compose.yml            Servicio techfix-api; lo usa Jenkins
+├── docker-compose.yml            Servicios techfix-api + techfix-mysql; lo usa Jenkins
 ├── Jenkinsfile                   Pipeline; en Jenkins, Script Path = server/Jenkinsfile
 ├── package-lock.json             Necesario para npm ci
 └── deploy/
@@ -83,11 +85,11 @@ FROM node:20-alpine
 
 WORKDIR /app
 
-# Primero las dependencias, para aprovechar la caché de capas
-COPY package*.json ./
+# Primero las dependencias y el mirror, para aprovechar la caché de capas
+COPY package*.json .npmrc ./
 RUN npm ci --omit=dev
 
-# Código y datos semilla (data/db NO se copia: vive en el volumen)
+# Código y datos semilla (los datos operativos viven en MySQL)
 COPY src ./src
 COPY data/seed ./data/seed
 
@@ -104,7 +106,8 @@ CMD ["node", "src/index.js"]
 ```text
 node_modules
 .env
-data/db
+test
+scripts
 Dockerfile
 docker-compose.yml
 Jenkinsfile
@@ -115,6 +118,27 @@ deploy
 
 ```yaml
 services:
+  mysql:
+    image: mysql:8.4
+    container_name: techfix-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: ${DB_NAME}
+      MYSQL_USER: ${DB_USER}
+      MYSQL_PASSWORD: ${DB_PASSWORD}
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD}
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_0900_ai_ci
+    volumes:
+      - techfix-mysql-datos:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h localhost -u root -p$${MYSQL_ROOT_PASSWORD} --silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+
   techfix-api:
     image: techfix-api:v1.0
     build:
@@ -124,23 +148,31 @@ services:
     environment:
       PORT: ${PORT}
       CORS_ORIGINS: ${CORS_ORIGINS}
-      DATA_DIR: /app/data/db
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_NAME: ${DB_NAME}
+      DB_USER: ${DB_USER}
+      DB_PASSWORD: ${DB_PASSWORD}
+      DB_CONNECTION_LIMIT: ${DB_CONNECTION_LIMIT:-10}
     ports:
       - "${PORT}:${PORT}"
-    volumes:
-      - techfix-api-datos:/app/data/db
+    depends_on:
+      mysql:
+        condition: service_healthy
 
 volumes:
-  techfix-api-datos:
+  techfix-mysql-datos:
     external: true
 ```
 
 | Línea | Por qué |
 |---|---|
 | `context: .` | Compose resuelve las rutas respecto a la carpeta del archivo, así que `.` es `server/` aunque Jenkins lo invoque desde la raíz del repo. |
-| `restart: unless-stopped` | Si la instancia EC2 se detiene y se vuelve a encender, la API se levanta sola. Así no hace falta ningún `docker start` manual. |
+| `restart: unless-stopped` | Si EC2 se reinicia, MySQL y la API se levantan solos. |
 | `ports: "${PORT}:${PORT}"` | Nginx llega al puerto **del host** con `host.docker.internal`. El puerto `3000` **no** se abre en el grupo de seguridad: solo Nginx lo usa. |
-| Volumen `external: true` | Compose no lo crea ni lo borra, así que `docker compose down` y los redespliegues **conservan las órdenes**. |
+| MySQL sin `ports` | `3306` sólo existe dentro de la red de Compose; no se abre en el host ni en el grupo de seguridad. |
+| `depends_on: service_healthy` | La API no arranca hasta que MySQL acepta conexiones. |
+| Volumen `external: true` | Compose no lo borra; tablas y órdenes sobreviven a `docker compose down`. |
 
 ### `server/Jenkinsfile`
 
@@ -159,12 +191,17 @@ pipeline {
     stages {
         stage('Verificar') {
             steps {
-                echo 'Buscando async/await en server/src...'
+                echo 'Verificando restricciones y pruebas de la API...'
                 sh '''
                     if grep -rnE "\\basync\\b|\\bawait\\b" server/src --include=*.js; then
                         echo "Se encontró async/await: el despliegue se cancela"
                         exit 1
                     fi
+                    docker run --rm \
+                        -v "$WORKSPACE/server:/origen:ro" \
+                        -w /tmp/api \
+                        node:20-alpine \
+                        sh -c 'cp -R /origen/. . && npm ci && npm test'
                 '''
             }
         }
@@ -180,14 +217,9 @@ pipeline {
 
         stage('Eliminar imagenes') {
             steps {
-                echo 'Eliminando imágenes antiguas'
+                echo 'Eliminando únicamente la imagen anterior de la API'
                 sh '''
-                    IMAGES=$(docker compose -p ${COMPOSE_PROJECT_NAME} -f ${COMPOSE_FILE} --env-file ${ENV_FILE} config --images | sort -u)
-
-                    for IMAGE in $IMAGES; do
-                        echo "Eliminando imagen: $IMAGE"
-                        docker rmi "$IMAGE" || true
-                    done
+                    docker rmi techfix-api:v1.0 || true
                 '''
             }
         }
@@ -212,15 +244,18 @@ pipeline {
 
         stage('Comprobar salud') {
             steps {
-                echo 'Esperando a que la API responda...'
+                echo 'Esperando a que MySQL y la API respondan...'
                 sh '''
-                    for i in $(seq 1 10); do
-                        if curl -fsS http://localhost:3000/api/v1/salud; then
+                    for i in $(seq 1 20); do
+                        MYSQL_STATUS=$(docker inspect --format='{{.State.Health.Status}}' techfix-mysql 2>/dev/null || true)
+                        if [ "$MYSQL_STATUS" = "healthy" ] && curl -fsS http://localhost:3000/api/v1/salud; then
                             exit 0
                         fi
                         sleep 3
                     done
-                    echo "La API no respondió en /api/v1/salud"
+                    echo "MySQL o la API no alcanzaron un estado saludable"
+                    docker logs --tail 100 techfix-mysql || true
+                    docker logs --tail 100 techfix-api || true
                     exit 1
                 '''
             }
@@ -242,7 +277,8 @@ pipeline {
 Notas:
 
 - `\\b` lleva doble barra porque Groovy interpreta `\b` dentro de `'''...'''`. El shell recibe `\b`, que es el límite de palabra de `grep`.
-- `down` no borra el volumen externo, así que los datos sobreviven a cada despliegue.
+- `down` no borra `techfix-mysql-datos`, así que las tablas sobreviven a cada despliegue.
+- La imagen oficial de MySQL no se elimina en cada build; Jenkins reconstruye únicamente `techfix-api:v1.0`.
 - La API está caída entre "Parar servicios" y "Levantar servicios" (unos segundos). Las órdenes que lleguen en ese intervalo no se pierden: el cliente las deja `pendiente` y las reintenta.
 
 ### `server/deploy/environment/docker-compose.yml`
@@ -334,6 +370,12 @@ server {
         proxy_set_header X-Forwarded-Proto $scheme;
     }
 
+    location /api-docs {
+        proxy_pass http://host.docker.internal:3000;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+
     location / {
         return 404;
     }
@@ -362,10 +404,16 @@ Contenido del archivo que se sube a Jenkins:
 ```dotenv
 PORT=3000
 CORS_ORIGINS=https://<usuario>.github.io
+DB_NAME=techfix_campo
+DB_USER=techfix
+DB_PASSWORD=<contraseña-larga-del-usuario>
+DB_ROOT_PASSWORD=<contraseña-root-distinta>
+DB_CONNECTION_LIMIT=10
 ```
 
 - `CORS_ORIGINS` en producción lleva **solo** el origen de GitHub Pages: esquema y host, sin `/TechFix-Campo/` ni barra final. `http://localhost:8080` se queda en el `.env` local.
-- `DATA_DIR` no va en el secreto porque Compose lo fija en `/app/data/db`, la ruta del volumen.
+- `DB_HOST` y `DB_PORT` no van en el secreto: Compose los fija como `mysql` y `3306` dentro de la red privada.
+- `DB_PASSWORD` y `DB_ROOT_PASSWORD` deben ser diferentes, largas y exclusivas para esta instancia. Nunca se versionan.
 - Para cambiar un valor, sube el archivo de nuevo en la misma credencial de Jenkins y pulsa **Construir ahora**. No hace falta hacer commit.
 - Si `PORT` cambia, también cambia el `proxy_pass` de Nginx y el `curl` de la etapa "Comprobar salud". Lo más simple es dejarlo en `3000`.
 
@@ -472,6 +520,7 @@ WantedBy=local-fs.target
 | `443` | API por HTTPS | `0.0.0.0/0` |
 | `8080` | Jenkins y recepción del webhook de GitHub | `0.0.0.0/0` |
 | `3000` | **No se abre.** Solo Nginx llega a la API desde dentro de la instancia. | — |
+| `3306` | **No se abre ni se publica.** Sólo `techfix-api` llega a MySQL por la red de Compose. | — |
 
 Como Jenkins queda expuesto en `8080`, usa una contraseña de administrador fuerte y no crees usuarios anónimos.
 
@@ -513,7 +562,7 @@ Los pasos 1 a 4 son de la opción A. Para la opción B, ve directo al paso 5.
    nano nginx/default.conf
    ```
 
-5. **Opción B:** en el bloque `server { listen 443 ssl; ... }` que ya existe, agrega solo `client_max_body_size 5m;` y el bloque `location /api/ { ... }` de la plantilla.
+5. **Opción B:** en el bloque `server { listen 443 ssl; ... }` que ya existe, agrega `client_max_body_size 5m;` y los bloques `location /api/` y `location /api-docs` de la plantilla.
 
 6. **Validar y recargar:**
 
@@ -566,7 +615,7 @@ Hasta el primer despliegue de la API (D8), `https://<subdominio>.duckdns.org/api
 En EC2 (una sola vez):
 
 ```bash
-docker volume create techfix-api-datos
+docker volume create techfix-mysql-datos
 ```
 
 Para el primer despliegue, pulsa **Construir ahora** en el job `techfix-api`. Las etapas esperadas son *Checkout SCM → Verificar → Parar servicios → Eliminar imagenes → Construir imágenes → Levantar servicios → Comprobar salud*, todas en verde.
@@ -575,8 +624,10 @@ Verificación:
 
 ```bash
 # En EC2
-docker ps                                   # nginx, certbot y techfix-api en Up
-docker logs techfix-api                     # copió seed/ → data/db en el primer arranque
+docker ps                                   # nginx, certbot, techfix-mysql y techfix-api en Up
+docker inspect --format='{{.State.Health.Status}}' techfix-mysql   # healthy
+docker logs techfix-api                     # creó esquema e importó semillas si las tablas estaban vacías
+docker exec techfix-mysql sh -c 'mysql -u"$MYSQL_USER" -p"$MYSQL_PASSWORD" "$MYSQL_DATABASE" -e "SHOW TABLES;"'
 
 # Desde fuera
 curl -i https://<subdominio>.duckdns.org/api/v1/salud
@@ -635,18 +686,24 @@ PR develop → main (Release vX.Y.Z) fusionado
 # Logs de la API
 docker logs -f techfix-api
 
-# Si la instancia se detuvo: al encenderla, Docker levanta nginx, certbot y techfix-api
+# Logs de MySQL
+docker logs -f techfix-mysql
+
+# Si la instancia se detuvo: Docker levanta nginx, certbot, MySQL y la API
 # por restart: unless-stopped, y Jenkins arranca por systemd. Solo hay que comprobar:
 docker ps
+docker inspect --format='{{.State.Health.Status}}' techfix-mysql
 curl -fsS https://<subdominio>.duckdns.org/api/v1/salud
 ```
 
 ### Reiniciar los datos a la semilla (antes de la defensa)
 
 ```bash
-docker stop techfix-api
-docker run --rm -v techfix-api-datos:/datos alpine sh -c 'rm -rf /datos/*'
-docker start techfix-api        # al arrancar sin data/db, copia otra vez seed/
+# Esta operación borra todas las órdenes del servidor. Ejecutarla sólo de forma intencional.
+docker compose -p techfix -f server/docker-compose.yml --env-file <ruta-env> down
+docker volume rm techfix-mysql-datos
+docker volume create techfix-mysql-datos
+# Después pulsa "Construir ahora" en Jenkins. MySQL recrea la base y la API importa seed/*.json.
 ```
 
 ## Errores frecuentes
@@ -660,7 +717,9 @@ docker start techfix-api        # al arrancar sin data/db, copia otra vez seed/
 | `404` en todo bajo `/api/` | `proxy_pass` con barra final, que quita `/api` | `proxy_pass http://host.docker.internal:3000;` sin barra. |
 | `permission denied ... docker.sock` en Jenkins | `jenkins` no pertenece al grupo `docker` | `sudo usermod -aG docker jenkins && sudo systemctl restart jenkins`. |
 | Jenkins aborta: no encuentra la credencial `techfix-api-env` | El ID no coincide letra por letra | Revisar el ID en **Credentials**. |
-| `volume "techfix-api-datos" declared as external, but could not be found` | Falta el paso D8 | `docker volume create techfix-api-datos`. |
+| `volume "techfix-mysql-datos" declared as external, but could not be found` | Falta el paso D8 | `docker volume create techfix-mysql-datos`. |
+| `techfix-mysql` está `unhealthy` | Credenciales incompletas, volumen incompatible o MySQL aún inicializando | Revisar `docker logs techfix-mysql`, las variables `DB_*` y el espacio en disco. |
+| La API registra `ECONNREFUSED mysql:3306` | MySQL no está saludable o ambos servicios no usan el mismo Compose | Revisar `docker compose ps`; no sustituir `DB_HOST=mysql` dentro del contenedor. |
 | `node: .env: not found` al arrancar el contenedor | El `CMD` usa `npm start` (`--env-file`) | `CMD ["node", "src/index.js"]`. |
 | `npm ci` falla en "Construir imágenes" | No se subió `package-lock.json` | Versionarlo junto con `package.json`. |
 | GitHub muestra la entrega del webhook en verde, pero no hay build | No hubo commits nuevos en `main`, o el job no tiene el trigger activado | Revisar **Branch Specifier** y **GitHub hook trigger for GITScm polling**. |
@@ -672,10 +731,10 @@ docker start techfix-api        # al arrancar sin data/db, copia otra vez seed/
 **Infraestructura (una vez):**
 
 - [ ] EC2 con IP elástica y `<subdominio>.duckdns.org` resolviendo a ella.
-- [ ] Grupo de seguridad con `22`, `80`, `443` y `8080`, **sin** `3000`.
+- [ ] Grupo de seguridad con `22`, `80`, `443` y `8080`, **sin** `3000` ni `3306`.
 - [ ] Jenkins en `:8080` con *GitHub Integration*, `jenkins` en el grupo `docker` y `/tmp` de 2 GB.
 - [ ] `~/environment` con `nginx` y `certbot` en `Up`; `nginx -t` correcto; recarga en `crontab`.
-- [ ] Volumen `techfix-api-datos` creado.
+- [ ] Volumen `techfix-mysql-datos` creado y contenedor `techfix-mysql` en estado `healthy`.
 - [ ] Credencial `techfix-api-env` (*Secret file*) y, si el repo es privado, `GITHUB_TOKEN`.
 - [ ] Job `techfix-api`: `*/main`, Script Path `server/Jenkinsfile` y trigger de webhook activo.
 - [ ] Webhook con **Last delivery was successful**.
@@ -688,5 +747,5 @@ docker start techfix-api        # al arrancar sin data/db, copia otra vez seed/
 
 **Día de la defensa:**
 
-- [ ] Instancia EC2 **encendida** desde antes y `docker ps` con los 3 contenedores en `Up`.
+- [ ] Instancia EC2 **encendida** desde antes y `docker ps` con Nginx, Certbot, MySQL y API en `Up`.
 - [ ] Datos reiniciados a la semilla si hubo pruebas ([Reiniciar los datos](#reiniciar-los-datos-a-la-semilla-antes-de-la-defensa)).

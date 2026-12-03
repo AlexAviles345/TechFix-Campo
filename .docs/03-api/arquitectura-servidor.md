@@ -3,91 +3,103 @@
 > **Responsable:** administrador del repositorio. **No** forma parte de las tareas de los 4 integrantes.
 > Los integrantes **consumen** el [contrato-api](./contrato-api.md); si necesitan un cambio, abren un Issue con la etiqueta `api` en lugar de tocar `server/`.
 
-La actividad pide "una API REST simulada o propia". Se hace **propia** para poder demostrar sincronización real, idempotencia y rechazos (`4xx`) que alimentan el estado `rechazado`.
+La actividad permite "una API REST simulada o propia" y no impone su motor de persistencia. Se implementa una API **propia con MySQL** para demostrar sincronización real, idempotencia, transacciones y rechazos (`4xx`) que alimentan el estado `rechazado`. Esto no modifica la arquitectura offline-first del cliente ni la persistencia IndexedDB exigida por la actividad.
 
 ## Stack
 
 | Elemento | Decisión | Motivo |
 |---|---|---|
-| Runtime | Node.js 20 LTS | Mismo lenguaje que el cliente; `--watch` y `--env-file` nativos (sin `nodemon` ni `dotenv`). |
-| Framework HTTP | Express 4 + `cors` | Las restricciones de "cero frameworks/librerías" aplican a la PWA (`client/`). En el servidor se usa el mínimo indispensable. |
-| Persistencia | Archivos JSON detrás de una capa *repository* | Sin instalar base de datos. Si después se quiere MongoDB/SQLite, solo se cambia `repositories/`. |
-| Asincronía | **Sin `async/await`**, solo promesas (`.then/.catch`) | Coherencia con la regla de la actividad; el workflow de CI y el pipeline de Jenkins revisan también `server/src`. |
-| Despliegue | Docker + Jenkins + Nginx (proxy inverso con HTTPS) en una instancia EC2 | Despliegue continuo con webhook y HTTPS con un certificado de confianza en Android e iOS. Ver [despliegue-ec2-jenkins-nginx](./despliegue-ec2-jenkins-nginx.md). |
+| Runtime | Node.js 20 LTS | Mismo lenguaje que el cliente; `--watch` y `--env-file` nativos. |
+| Framework HTTP | Express 4 + `cors` | Las restricciones de cero frameworks aplican a `client/`; el servidor usa lo mínimo necesario. |
+| Documentación | OpenAPI 3.0 + Swagger UI | Contrato navegable en `/api-docs/` y JSON en `/api-docs.json`. |
+| Persistencia | MySQL 8.4 LTS + `mysql2` | InnoDB aporta transacciones, bloqueo por fila, índices y un volumen persistente en EC2. |
+| Asincronía | **Sin `async/await`**, solo promesas (`.then/.catch`) | Coherencia con la actividad; CI y Jenkins revisan `server/src`. |
+| Despliegue | Docker Compose + Jenkins + Nginx/HTTPS en EC2 | Compose administra `techfix-api` y `techfix-mysql`; Jenkins redespliega y Nginx expone sólo la API. |
 
-Dependencias de producción: `express`, `cors`. Nada más.
+Dependencias de producción: `express`, `cors`, `swagger-ui-express` y `mysql2`.
 
 ## Estructura de `server/`
 
 ```text
 server/
-├── package.json             "scripts": { "start": "node --env-file=.env src/index.js",
-│                                          "dev":   "node --watch --env-file=.env src/index.js" }
-├── package-lock.json        Se versiona (el Dockerfile usa npm ci)
-├── Dockerfile               node:20-alpine; CMD ["node", "src/index.js"] (sin --env-file)
-├── .dockerignore
-├── docker-compose.yml       Servicio techfix-api + volumen externo techfix-api-datos (lo usa Jenkins)
-├── Jenkinsfile              Verificar → Parar → Eliminar imágenes → Construir → Levantar → Comprobar salud
-├── deploy/environment/      Plantillas de nginx + certbot que se copian una vez a ~/environment en EC2
-├── .env.example             PORT=3000
-│                            CORS_ORIGINS=https://<usuario>.github.io,http://localhost:8080
-│                            DATA_DIR=./data/db
+├── package.json             start · dev · test · test:mysql · check:async
+├── package-lock.json        Se versiona; las URLs resueltas usan npmmirror
+├── .npmrc                   Mirror para instalaciones locales, Docker y Jenkins
+├── Dockerfile               Imagen Node 20 Alpine de la API
+├── docker-compose.yml       techfix-api + techfix-mysql + volumen externo
+├── Jenkinsfile              Verificar → Parar → Construir → Levantar → Salud
+├── deploy/environment/      Nginx + Certbot para ~/environment en EC2
+├── .env.example             PORT, CORS y credenciales MySQL
 ├── src/
-│   ├── index.js             Lee process.env, inicializa datos (seed → db si no existe) y hace app.listen
-│   ├── app.js               express(), cors(), express.json({ limit: '5mb' }), rutas, 404, manejador de errores
-│   ├── routes/              salud.routes.js · catalogo.routes.js · tecnicos.routes.js
-│   │                        clientes.routes.js · ordenes.routes.js
-│   ├── controllers/         Traducen req/res ↔ servicios. Sin reglas de negocio.
-│   ├── services/            ordenes.service.js: validaciones, RN en servidor, idempotencia, transiciones
-│   ├── repositories/        json.repository.js (leer/escribir una colección) + uno por colección
-│   ├── middlewares/         error-handler.js · not-found.js · logger.js
-│   └── utils/               respuesta.js (ok/error) · error-http.js (clase ErrorHttp) · validar.js
-└── data/
-    ├── seed/                catalogo-servicios.json · tecnicos.json · clientes.json · ordenes.json
-    └── db/                  Generado en runtime (ignorado por git). Se copia de seed/ al primer arranque.
-                             En producción es el volumen Docker techfix-api-datos.
+│   ├── index.js             Inicializa esquema/semillas y arranca Express
+│   ├── app.js               CORS, JSON 5 MB, Swagger, rutas y errores
+│   ├── database/
+│   │   ├── mysql.js         Pool mysql2 y helper de transacciones
+│   │   └── schema.js        DDL idempotente + importación inicial de seed/*.json
+│   ├── routes/              salud · catálogo · técnicos · clientes · órdenes
+│   ├── controllers/         Adaptan HTTP hacia servicios
+│   ├── services/            Reglas, validaciones, idempotencia y transiciones
+│   ├── repositories/        Consultas SQL parametrizadas y mapeo dominio ↔ tablas
+│   ├── docs/openapi.js      Contrato de Swagger/OpenAPI
+│   ├── middlewares/         Errores, 404 y logger
+│   └── utils/               Respuestas, ErrorHttp y validadores
+├── data/seed/               JSON de catálogo, técnicos, clientes y órdenes
+└── test/                    Pruebas HTTP con repositorios dobles en memoria
 ```
 
-Flujo de una petición: `route → controller → service → repository`. El `service` es el único que conoce reglas de negocio.
+Flujo: `route → controller → service → repository → mysql2 → MySQL`.
 
-**Escrituras concurrentes al JSON:** encadenar todas las escrituras en una cola de promesas (`colaEscritura = colaEscritura.then(escribir)`) para que dos `POST` simultáneos (por ejemplo, el `Promise.all` del sync) no se pisen.
+## Modelo relacional del servidor
+
+| Tabla | Llave | Contenido e índices principales |
+|---|---|---|
+| `catalogo_servicios` | `codigo_servicio` | Tarifas, tiempo y garantía. |
+| `tecnicos` | `id_tecnico` | Especialidad y `activo`. |
+| `clientes` | `id_cliente` | Índices por teléfono y cliente frecuente. |
+| `ordenes` | `folio_orden` | Datos consultables en columnas; equipo, cliente, servicios, GPS y prueba funcional preservados en columnas JSON. Índices por estatus, serie, técnico y fechas. |
+| `movimientos` | `id_movimiento` | FK a `ordenes`, transición, pago y evidencia de salida; índices por folio, serie y fecha. |
+
+`POST /ordenes` ejecuta el upsert del cliente y el insert de la orden en **una transacción**. `POST .../movimientos` bloquea la orden con `SELECT ... FOR UPDATE` y actualiza saldo/estatus junto con el movimiento en otra transacción. La llave primaria proporciona la segunda barrera de idempotencia ante solicitudes concurrentes.
+
+Al primer arranque, `schema.js` crea las tablas con `CREATE TABLE IF NOT EXISTS`. Sólo si una tabla está vacía importa su colección desde `server/data/seed/`; los reinicios posteriores conservan los datos del volumen MySQL.
 
 ## Despliegue
 
-La PWA vive en HTTPS, así que la API **debe** tener HTTPS. Si no, el navegador bloquea las peticiones por *mixed content*.
-
-La API se despliega en una **instancia EC2** con Docker, Jenkins y Nginx. El detalle completo, con archivos, pasos D1–D9, errores frecuentes y checklist, está en **[despliegue-ec2-jenkins-nginx](./despliegue-ec2-jenkins-nginx.md)**. En resumen:
+La PWA vive en HTTPS, así que la API también debe tener HTTPS para evitar *mixed content*. El procedimiento completo está en [despliegue-ec2-jenkins-nginx](./despliegue-ec2-jenkins-nginx.md).
 
 | Pieza | Decisión |
 |---|---|
-| Contenedor | `techfix-api` construido desde `server/Dockerfile` con `server/docker-compose.yml` |
-| Datos | Volumen externo `techfix-api-datos`. Sobrevive a los redespliegues, a diferencia de un disco efímero. |
-| CI/CD | Jenkins en la misma instancia. Job `techfix-api` sobre `*/main`, Script Path `server/Jenkinsfile`, disparado por webhook de GitHub. |
-| Secretos | `.env` de producción como credencial *Secret file* `techfix-api-env`. Nunca en Git. |
-| HTTPS | Nginx en Docker como proxy inverso (`/api/` → `host.docker.internal:3000`), certificado de Let's Encrypt con Certbot y subdominio de DuckDNS sobre una IP elástica |
-| URL pública | `https://<subdominio>.duckdns.org/api/v1`. El subdominio se elige en la fase A0 para que el Integrante 1 lo escriba desde el inicio en `CONFIG.API_BASE_URL`. |
+| API | Contenedor `techfix-api`, construido desde `server/Dockerfile`. |
+| Base de datos | Contenedor oficial `mysql:8.4`, accesible sólo en la red interna de Compose. |
+| Datos | Volumen externo `techfix-mysql-datos` montado en `/var/lib/mysql`. |
+| Arranque | La API espera el healthcheck de MySQL antes de iniciar. |
+| CI/CD | Jenkins sobre `main`, usando `server/Jenkinsfile` y el Secret file `techfix-api-env`. |
+| HTTPS | Nginx + Let's Encrypt; `/api/` se dirige al puerto 3000 del host. |
+| URL | `https://<subdominio>.duckdns.org/api/v1`. |
 
-Nada de esto cambia el cliente: `client/` se sigue publicando en GitHub Pages con GitHub Actions, como pide la actividad.
+MySQL no publica el puerto `3306` en EC2 y no debe abrirse en el grupo de seguridad. Sólo `techfix-api` se conecta mediante el hostname interno `mysql`.
 
 ## Datos semilla
 
-`server/data/seed/` (ver la lista de casos que debe cubrir en [modelo-de-datos › Datos semilla](../02-arquitectura/modelo-de-datos.md#datos-semilla)):
+`server/data/seed/` conserva los datos auditables de la demostración:
 
 | Archivo | Contenido |
 |---|---|
-| `catalogo-servicios.json` | ≥ 8 servicios de cómputo, telefonía y línea blanca |
-| `tecnicos.json` | 3–4 técnicos, uno inactivo |
-| `clientes.json` | Clientes frecuentes con coordenadas de domicilio reales |
-| `ordenes.json` | Una orden entregada hace < 30 días y otra hace > 30 días (para RN-04) |
+| `catalogo-servicios.json` | ≥ 8 servicios de cómputo, telefonía y línea blanca. |
+| `tecnicos.json` | 3–4 técnicos, uno inactivo. |
+| `clientes.json` | Clientes frecuentes con coordenadas. |
+| `ordenes.json` | Entregas menor y mayor a 30 días para RN-04. |
 
-## Fases de la API (alineadas al plan del equipo)
+Los archivos son sólo la fuente inicial; la operación normal lee y escribe MySQL.
 
-| Fase API | Entregable | Lo necesita | Para cuándo |
-|---|---|---|---|
-| **A0** | Este contrato congelado + `seed/*.json` + subdominio de DuckDNS elegido (URL de producción conocida) | Todos | Fase 0 |
-| **A1** | Estructura de `server/`, `GET salud/catálogo/técnicos/clientes`, CORS | I1 (caché TTL), I4 (cotizador) | Fin de fase 1 |
-| **A2** | `POST /ordenes` idempotente con validaciones RN-01/03/05 | I2 (outbox), I3 (sync) | Inicio de fase 2 |
-| **A3** | Despliegue en EC2: Docker, Jenkins con webhook, Nginx + Certbot (DuckDNS) y primer build en verde ([despliegue-ec2-jenkins-nginx](./despliegue-ec2-jenkins-nginx.md)) | Pruebas en teléfono | Antes del hito M2. La infraestructura (D1–D6) puede montarse desde la fase 1 porque no depende del código. |
-| **A4** | `GET /ordenes` (filtros, sin fotos), `GET /ordenes/:folio`, `POST .../movimientos` (RN-06, transiciones), `405` RN-07 | I4 (taller), I3 (sync de movimientos), I1 (Network First) | Inicio de fase 3 |
+## Fases de la API
 
-Ramas de la API: `feat/api-estructura`, `feat/api-catalogos`, `feat/api-ordenes`, `feat/api-movimientos`, `chore/api-deploy` (ver [flujo-de-ramas](../04-proceso/flujo-de-ramas.md)). `chore/api-deploy` agrega `Dockerfile`, `.dockerignore`, `docker-compose.yml`, `Jenkinsfile` y `deploy/environment/`.
+| Fase | Entregable |
+|---|---|
+| **A0** | Contrato, semillas y URL productiva definida. |
+| **A1** | Estructura, MySQL, Swagger, salud y catálogos. |
+| **A2** | `POST /ordenes` idempotente con RN-01/03/05. |
+| **A3** | Docker Compose con API + MySQL, Jenkins, Nginx y Certbot. |
+| **A4** | Historial, detalle, movimientos, RN-06 y RN-07. |
+
+La migración de archivos JSON operativos a MySQL no cambia endpoints, nombres de campos ni responsabilidades de los integrantes; sólo reemplaza la implementación interna de `repositories/`.

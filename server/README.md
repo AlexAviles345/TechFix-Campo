@@ -8,12 +8,12 @@ API REST propia para recibir las órdenes offline de la PWA, consultar la carga 
 - Promesas con `.then()` y `.catch()`; no se usa `async`/`await`.
 - Fechas como epoch en milisegundos.
 - Importes calculados y comparados en centavos enteros.
-- Persistencia JSON detrás de repositorios y una cola de escritura.
+- MySQL 8.4 LTS con tablas InnoDB, consultas parametrizadas y transacciones.
 - Sin autenticación, porque está fuera del alcance de la actividad.
 
 ## Ejecución local
 
-Requisitos: Node.js 20 o superior y npm.
+Requisitos: Node.js 20 o superior, npm y Docker para levantar MySQL localmente.
 
 El repositorio incluye `.npmrc` con `https://registry.npmmirror.com/` como mirror. La opción `replace-registry-host=always` también redirige las URLs resueltas que ya estén guardadas en `package-lock.json`, por lo que `npm install`, `npm ci`, Docker y Jenkins no necesitan acceder a `registry.npmjs.org`.
 
@@ -21,6 +21,8 @@ El repositorio incluye `.npmrc` con `https://registry.npmmirror.com/` como mirro
 cd server
 cp .env.example .env
 npm install
+docker volume create techfix-mysql-datos
+docker compose --env-file .env up -d mysql
 npm run dev
 ```
 
@@ -32,9 +34,15 @@ Variables de `server/.env`:
 |---|---|---|
 | `PORT` | `3000` | Puerto HTTP. |
 | `CORS_ORIGINS` | `http://localhost:8080` | Orígenes permitidos, separados por comas. Deben coincidir exactamente. |
-| `DATA_DIR` | `./data/db` | Directorio generado para los archivos JSON de trabajo. |
+| `DB_HOST` | `127.0.0.1` | Host local; dentro de Compose se reemplaza por `mysql`. |
+| `DB_PORT` | `3306` | Puerto interno de MySQL. |
+| `DB_NAME` | `techfix_campo` | Base creada por el contenedor. |
+| `DB_USER` | `techfix` | Usuario de la aplicación. |
+| `DB_PASSWORD` | `techfix_local` | Contraseña del usuario; usar un secreto fuerte en producción. |
+| `DB_ROOT_PASSWORD` | `techfix_root_local` | Sólo la consume el contenedor para inicializar MySQL. |
+| `DB_CONNECTION_LIMIT` | `10` | Máximo de conexiones del pool. |
 
-`data/db/` se crea al primer arranque copiando las cuatro colecciones de `data/seed/`. Está ignorado por Git para no versionar órdenes operativas.
+Al primer arranque, la API crea cinco tablas (`catalogo_servicios`, `tecnicos`, `clientes`, `ordenes`, `movimientos`) e importa `data/seed/*.json` únicamente cuando las tablas están vacías. La operación posterior ocurre exclusivamente en MySQL.
 
 ## Swagger y OpenAPI
 
@@ -98,14 +106,15 @@ Error:
 ```bash
 npm run check:async
 npm test
+npm run test:mysql
 ```
 
-La suite usa el runner integrado de Node y directorios temporales. No modifica `data/db/` y cubre catálogos, Swagger, CORS, idempotencia, filtros, movimientos y RN-01/RN-03/RN-05/RN-06/RN-07.
+`npm test` usa dobles de repositorio en memoria y cubre el contrato HTTP sin requerir infraestructura. `npm run test:mysql` usa las variables de `.env` para comprobar conexión, esquema, semillas y mapeos contra el contenedor real.
 
 ## Despliegue
 
 - `Dockerfile`: imagen de producción Node 20 Alpine.
-- `docker-compose.yml`: API y volumen externo `techfix-api-datos`.
+- `docker-compose.yml`: API, MySQL 8.4 y volumen externo `techfix-mysql-datos`.
 - `Jenkinsfile`: verificación, pruebas, reconstrucción y comprobación de salud.
 - `deploy/environment/`: plantillas de Nginx y Certbot para EC2.
 
