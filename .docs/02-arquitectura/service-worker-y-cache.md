@@ -63,7 +63,7 @@ function networkFirstFIFO(request) {
 }
 ```
 
-`respuestaSinConexion()` regresa `new Response(JSON.stringify({ ok: false, error: { codigo: 'SIN_CONEXION', ... } }), { status: 503, headers: { 'Content-Type': 'application/json' } })`.
+`respuestaSinConexion(request)` regresa `new Response(JSON.stringify({ error: true, statusCode: 503, timestamp: Date.now(), path: new URL(request.url).pathname, method: request.method, message: 'Sin conexión.', errorCode: 'SIN_CONEXION', details: [] }), { status: 503, headers: { 'Content-Type': 'application/json' } })`.
 
 ## Ciclo de vida
 

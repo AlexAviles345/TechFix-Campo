@@ -12,7 +12,7 @@ function listar(req, res, next) {
 
   const frecuente = req.query.frecuente === undefined ? undefined : req.query.frecuente === 'true';
   return clientesService.listar(frecuente)
-    .then(function (clientes) { return respuesta.exito(res, clientes); })
+    .then(function (clientes) { return respuesta.exito(res, clientes, 200, 'Clientes obtenidos.'); })
     .catch(next);
 }
 

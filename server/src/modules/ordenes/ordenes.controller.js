@@ -9,20 +9,21 @@ function crear(req, res, next) {
       return respuesta.exito(res, {
         folioOrden: resultado.orden.folioOrden,
         fechaRegistroServidor: resultado.orden.fechaRegistroServidor
-      }, resultado.creada ? 201 : 200);
+      }, resultado.creada ? 201 : 200,
+      resultado.creada ? 'Orden creada exitosamente.' : 'La orden ya estaba registrada.');
     })
     .catch(next);
 }
 
 function listar(req, res, next) {
   return ordenesService.listar(req.query)
-    .then(function (ordenes) { return respuesta.exito(res, ordenes); })
+    .then(function (ordenes) { return respuesta.exito(res, ordenes, 200, 'Órdenes obtenidas.'); })
     .catch(next);
 }
 
 function obtener(req, res, next) {
   return ordenesService.obtener(req.params.folio)
-    .then(function (orden) { return respuesta.exito(res, orden); })
+    .then(function (orden) { return respuesta.exito(res, orden, 200, 'Orden obtenida.'); })
     .catch(next);
 }
 
@@ -33,14 +34,15 @@ function crearMovimiento(req, res, next) {
         idMovimiento: resultado.movimiento.idMovimiento,
         folioOrden: resultado.orden.folioOrden,
         estatusReparacion: resultado.orden.estatusReparacion
-      }, resultado.tipo === 'creado' ? 201 : 200);
+      }, resultado.tipo === 'creado' ? 201 : 200,
+      resultado.tipo === 'creado' ? 'Movimiento creado exitosamente.' : 'El movimiento ya estaba registrado.');
     })
     .catch(next);
 }
 
 function bloquearEdicion(req, res) {
   res.set('Allow', 'GET');
-  return respuesta.error(res, 405, 'RN-07', 'Los datos originales de recepción no se pueden editar ni eliminar.');
+  return respuesta.error(req, res, 405, 'RN-07', 'Los datos originales de recepción no se pueden editar ni eliminar.');
 }
 
 module.exports = {

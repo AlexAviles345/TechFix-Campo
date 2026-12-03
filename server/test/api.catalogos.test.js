@@ -37,7 +37,9 @@ nodeTest.test('GET /salud informa que el servicio está disponible', function ()
       return respuesta.json();
     })
     .then(function (cuerpo) {
-      assert.equal(cuerpo.ok, true);
+      assert.equal(cuerpo.error, false);
+      assert.equal(cuerpo.statusCode, 200);
+      assert.equal(cuerpo.message, 'API disponible.');
       assert.equal(cuerpo.data.estado, 'ok');
       assert.equal(typeof cuerpo.data.hora, 'number');
     });
@@ -47,7 +49,8 @@ nodeTest.test('GET /catalogo-servicios entrega los ocho servicios semilla', func
   return fetch(baseUrl + '/api/v1/catalogo-servicios')
     .then(function (respuesta) { return respuesta.json(); })
     .then(function (cuerpo) {
-      assert.equal(cuerpo.ok, true);
+      assert.equal(cuerpo.error, false);
+      assert.equal(cuerpo.statusCode, 200);
       assert.equal(cuerpo.data.length, 8);
       assert.equal(cuerpo.data.some(function (servicio) { return servicio.costoManoObra + servicio.costoRefaccionBase > 1500; }), true);
     });
@@ -77,7 +80,16 @@ nodeTest.test('los filtros booleanos inválidos regresan VALIDACION', function (
       assert.equal(respuesta.status, 400);
       return respuesta.json();
     })
-    .then(function (cuerpo) { assert.equal(cuerpo.error.codigo, 'VALIDACION'); });
+    .then(function (cuerpo) {
+      assert.equal(cuerpo.error, true);
+      assert.equal(cuerpo.statusCode, 400);
+      assert.equal(cuerpo.errorCode, 'VALIDACION');
+      assert.equal(cuerpo.path, '/api/v1/tecnicos');
+      assert.equal(cuerpo.method, 'GET');
+      assert.equal(typeof cuerpo.timestamp, 'number');
+      assert.equal(cuerpo.errors.general[0], 'El filtro activo debe ser true o false.');
+      assert.equal(Object.prototype.hasOwnProperty.call(cuerpo, 'stack'), false);
+    });
 });
 
 nodeTest.test('Swagger publica la interfaz y el contrato OpenAPI', function () {
@@ -90,7 +102,10 @@ nodeTest.test('Swagger publica la interfaz y el contrato OpenAPI', function () {
   ]).then(function (resultados) {
     assert.match(resultados[0], /TechFix Campo API/);
     assert.equal(resultados[1].openapi, '3.0.3');
+    assert.equal(resultados[1].info.version, '1.1.0');
     assert.ok(resultados[1].paths['/api/v1/ordenes']);
+    assert.ok(resultados[1].components.schemas.RespuestaError.required.includes('errorCode'));
+    assert.equal(resultados[1].components.schemas.RespuestaError.properties.stack, undefined);
   });
 });
 

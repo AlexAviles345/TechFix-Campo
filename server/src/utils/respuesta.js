@@ -1,18 +1,26 @@
 'use strict';
 
-function exito(res, data, status) {
-  return res.status(status || 200).json({ ok: true, data: data });
+const ApiSuccessResponse = require('./api-response');
+const ApiErrorResponse = require('./api-error');
+
+function exito(res, data, status, mensaje, meta) {
+  const statusCode = status || 200;
+  const cuerpo = statusCode === 201
+    ? ApiSuccessResponse.created(data, mensaje)
+    : ApiSuccessResponse.success(data, mensaje, meta, statusCode);
+  return res.status(statusCode).json(cuerpo);
 }
 
-function error(res, status, codigo, mensaje, detalles) {
-  return res.status(status).json({
-    ok: false,
-    error: {
-      codigo: codigo,
-      mensaje: mensaje,
-      detalles: detalles || []
-    }
-  });
+function error(req, res, status, codigo, mensaje, detalles, alertaEspecial) {
+  const cuerpo = new ApiErrorResponse(
+    req,
+    status,
+    mensaje,
+    codigo,
+    detalles,
+    alertaEspecial
+  );
+  return res.status(status).json(cuerpo);
 }
 
 module.exports = {

@@ -1,5 +1,29 @@
 'use strict';
 
+function esquemaRespuestaExitosa(esquemaDatos, codigosEstado, mensaje) {
+  const codigos = Array.isArray(codigosEstado) ? codigosEstado : [codigosEstado || 200];
+  return {
+    type: 'object',
+    required: ['error', 'statusCode', 'message', 'data'],
+    properties: {
+      error: { type: 'boolean', enum: [false], example: false },
+      statusCode: { type: 'integer', enum: codigos, example: codigos[0] },
+      message: { type: 'string', example: mensaje || 'Operación exitosa.' },
+      data: esquemaDatos,
+      meta: {
+        type: 'object',
+        required: ['page', 'limit', 'total', 'totalPages'],
+        properties: {
+          page: { type: 'integer', minimum: 1 },
+          limit: { type: 'integer', minimum: 1 },
+          total: { type: 'integer', minimum: 0 },
+          totalPages: { type: 'integer', minimum: 0 }
+        }
+      }
+    }
+  };
+}
+
 function crearDocumento() {
   const metodoRecepcionBloqueado = {
     tags: ['Órdenes'],
@@ -16,7 +40,7 @@ function crearDocumento() {
     openapi: '3.0.3',
     info: {
       title: 'TechFix Campo API',
-      version: '1.0.0',
+      version: '1.1.0',
       description: 'Contrato REST de TechFix Campo. La API recibe órdenes creadas sin conexión, conserva la idempotencia por folio y registra cada cambio de estatus como un movimiento independiente.'
     },
     servers: [
@@ -186,10 +210,10 @@ function crearDocumento() {
     },
     components: {
       responses: {
-        CatalogoCorrecto: { description: 'Catálogo completo.', content: { 'application/json': { schema: { type: 'object', required: ['ok', 'data'], properties: { ok: { type: 'boolean', example: true }, data: { type: 'array', items: { $ref: '#/components/schemas/ServicioCatalogo' } } } } } } },
-        TecnicosCorrecto: { description: 'Técnicos que cumplen el filtro.', content: { 'application/json': { schema: { type: 'object', required: ['ok', 'data'], properties: { ok: { type: 'boolean', example: true }, data: { type: 'array', items: { $ref: '#/components/schemas/Tecnico' } } } } } } },
-        ClientesCorrecto: { description: 'Clientes que cumplen el filtro.', content: { 'application/json': { schema: { type: 'object', required: ['ok', 'data'], properties: { ok: { type: 'boolean', example: true }, data: { type: 'array', items: { $ref: '#/components/schemas/Cliente' } } } } } } },
-        OrdenesCorrecto: { description: 'Historial sin fotografías base64.', content: { 'application/json': { schema: { type: 'object', required: ['ok', 'data'], properties: { ok: { type: 'boolean', example: true }, data: { type: 'array', items: { $ref: '#/components/schemas/OrdenServicio' } } } } } } },
+        CatalogoCorrecto: { description: 'Catálogo completo.', content: { 'application/json': { schema: esquemaRespuestaExitosa({ type: 'array', items: { $ref: '#/components/schemas/ServicioCatalogo' } }, 200, 'Catálogo de servicios obtenido.') } } },
+        TecnicosCorrecto: { description: 'Técnicos que cumplen el filtro.', content: { 'application/json': { schema: esquemaRespuestaExitosa({ type: 'array', items: { $ref: '#/components/schemas/Tecnico' } }, 200, 'Técnicos obtenidos.') } } },
+        ClientesCorrecto: { description: 'Clientes que cumplen el filtro.', content: { 'application/json': { schema: esquemaRespuestaExitosa({ type: 'array', items: { $ref: '#/components/schemas/Cliente' } }, 200, 'Clientes obtenidos.') } } },
+        OrdenesCorrecto: { description: 'Historial sin fotografías base64.', content: { 'application/json': { schema: esquemaRespuestaExitosa({ type: 'array', items: { $ref: '#/components/schemas/OrdenServicio' } }, 200, 'Órdenes obtenidas.') } } },
         ErrorValidacion: { description: 'Parámetros o cuerpo inválidos.', content: { 'application/json': { schema: { $ref: '#/components/schemas/RespuestaError' } } } },
         ErrorNoEncontrado: { description: 'Recurso inexistente.', content: { 'application/json': { schema: { $ref: '#/components/schemas/RespuestaError' } } } },
         ErrorInterno: { description: 'Error no controlado.', content: { 'application/json': { schema: { $ref: '#/components/schemas/RespuestaError' } } } }
@@ -331,40 +355,40 @@ function crearDocumento() {
             movimientos: { type: 'array', readOnly: true, items: { $ref: '#/components/schemas/Movimiento' } }
           }
         },
-        ErrorApi: {
-          type: 'object',
-          required: ['codigo', 'mensaje', 'detalles'],
-          properties: {
-            codigo: { type: 'string', example: 'RN-05' },
-            mensaje: { type: 'string', example: 'El anticipo no alcanza el mínimo requerido.' },
-            detalles: { type: 'array', items: {}, example: [] }
-          }
-        },
         RespuestaError: {
           type: 'object',
-          required: ['ok', 'error'],
-          properties: { ok: { type: 'boolean', example: false }, error: { $ref: '#/components/schemas/ErrorApi' } }
-        },
-        RespuestaSalud: {
-          type: 'object',
-          required: ['ok', 'data'],
+          required: ['error', 'statusCode', 'timestamp', 'path', 'method', 'message', 'errorCode', 'details'],
           properties: {
-            ok: { type: 'boolean', example: true },
-            data: { type: 'object', properties: { estado: { type: 'string', example: 'ok' }, hora: { type: 'integer', format: 'int64' } } }
+            error: { type: 'boolean', enum: [true], example: true },
+            statusCode: { type: 'integer', example: 422 },
+            timestamp: { type: 'integer', format: 'int64', example: 1764772320000 },
+            path: { type: 'string', example: '/api/v1/ordenes' },
+            method: { type: 'string', example: 'POST' },
+            message: { type: 'string', example: 'El anticipo no alcanza el mínimo requerido.' },
+            errorCode: { type: 'string', example: 'RN-05' },
+            details: { type: 'array', items: {}, example: [] },
+            errors: {
+              type: 'object',
+              description: 'Mensajes agrupados por campo; aparece en respuestas VALIDACION.',
+              additionalProperties: { type: 'array', items: { type: 'string' } },
+              example: { folioOrden: ['folioOrden es obligatorio.'] }
+            },
+            specialAlert: { type: 'boolean', description: 'Bandera opcional para errores que requieran una alerta especial en la interfaz.' }
           }
         },
-        RespuestaOrdenCreada: {
+        RespuestaSalud: esquemaRespuestaExitosa({
           type: 'object',
-          properties: { ok: { type: 'boolean', example: true }, data: { type: 'object', properties: { folioOrden: { type: 'string' }, fechaRegistroServidor: { type: 'integer', format: 'int64' } } } }
-        },
-        RespuestaOrden: {
+          properties: { estado: { type: 'string', example: 'ok' }, hora: { type: 'integer', format: 'int64' } }
+        }, 200, 'API disponible.'),
+        RespuestaOrdenCreada: esquemaRespuestaExitosa({
           type: 'object',
-          properties: { ok: { type: 'boolean', example: true }, data: { $ref: '#/components/schemas/OrdenServicio' } }
-        },
-        RespuestaMovimiento: {
+          properties: { folioOrden: { type: 'string' }, fechaRegistroServidor: { type: 'integer', format: 'int64' } }
+        }, [200, 201], 'Orden creada exitosamente.'),
+        RespuestaOrden: esquemaRespuestaExitosa({ $ref: '#/components/schemas/OrdenServicio' }, 200, 'Orden obtenida.'),
+        RespuestaMovimiento: esquemaRespuestaExitosa({
           type: 'object',
-          properties: { ok: { type: 'boolean', example: true }, data: { type: 'object', properties: { idMovimiento: { type: 'string' }, folioOrden: { type: 'string' }, estatusReparacion: { $ref: '#/components/schemas/EstatusReparacion' } } } }
-        }
+          properties: { idMovimiento: { type: 'string' }, folioOrden: { type: 'string' }, estatusReparacion: { $ref: '#/components/schemas/EstatusReparacion' } }
+        }, [200, 201], 'Movimiento creado exitosamente.')
       }
     }
   };

@@ -121,7 +121,7 @@ Depende de A1 (GET de la API) y T2.1.
 
 - En `sw.js`: `estampar(respuesta)` (copia cabeceras, agrega `x-sw-timestamp`, reconstruye con `.blob()`), `esFresca(respuesta, ttlMs)` y `cacheFirstConTTL(request, ttlMs)` según el pseudocódigo de [service-worker-y-cache](../02-arquitectura/service-worker-y-cache.md). Tabla de rutas → TTL desde `CONFIG.TTL_MS`.
 - Decisión D-08: TTL vencido **y** sin red → regresar la copia vencida.
-- `api-client.js`: funciones `GET` que regresan `respuesta.json().then(r => r.data)` y rechazan con un `Error` legible si `ok === false`; `hidratarCatalogosLocales()`; llamarla al arrancar en `app.js` (sin bloquear la interfaz).
+- `api-client.js`: funciones `GET` que regresan `respuesta.json().then(r => r.data)` y rechazan con un `Error` legible si `r.error === true`; `hidratarCatalogosLocales()`; llamarla al arrancar en `app.js` (sin bloquear la interfaz).
 
 **Aceptación:** en Cache Storage → `techfix-datos-v1` cada respuesta tiene `x-sw-timestamp`; dentro del TTL no hay petición a la red (pestaña Network: *from ServiceWorker*); con TTL bajado a 30 s para probar, después de 30 s sí sale a la red; offline con TTL vencido el catálogo sigue apareciendo; IndexedDB `catalogo_servicios` queda lleno.
 

@@ -87,21 +87,30 @@ Los filtros de `GET /ordenes` son `estatus`, `numeroSerie`, `desde`, `idTecnico`
 Éxito:
 
 ```json
-{ "ok": true, "data": {} }
+{
+  "error": false,
+  "statusCode": 200,
+  "message": "Operación exitosa.",
+  "data": {}
+}
 ```
 
 Error:
 
 ```json
 {
-  "ok": false,
-  "error": {
-    "codigo": "RN-05",
-    "mensaje": "La orden requiere un anticipo mínimo del 30 %.",
-    "detalles": []
-  }
+  "error": true,
+  "statusCode": 422,
+  "timestamp": 1764772320000,
+  "path": "/api/v1/ordenes",
+  "method": "POST",
+  "message": "La orden requiere un anticipo mínimo del 30 %.",
+  "errorCode": "RN-05",
+  "details": []
 }
 ```
+
+Los errores de validación pueden incluir `errors`, agrupado por campo. La API conserva el código HTTP real para que el Outbox distinga rechazos `4xx` de fallos temporales `5xx`; nunca devuelve `stack` al cliente.
 
 | HTTP | Uso principal | Tratamiento del cliente |
 |---|---|---|

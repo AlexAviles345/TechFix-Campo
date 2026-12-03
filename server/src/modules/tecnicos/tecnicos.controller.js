@@ -12,7 +12,7 @@ function listar(req, res, next) {
 
   const activo = req.query.activo === undefined ? undefined : req.query.activo === 'true';
   return tecnicosService.listar(activo)
-    .then(function (tecnicos) { return respuesta.exito(res, tecnicos); })
+    .then(function (tecnicos) { return respuesta.exito(res, tecnicos, 200, 'Técnicos obtenidos.'); })
     .catch(next);
 }
 

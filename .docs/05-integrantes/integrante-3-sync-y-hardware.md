@@ -100,7 +100,7 @@ Además de la lectura de ubicación, incluye lo específico de RN-03.
        .then(function (r) {
          if (r.ok) return r.json();
          return r.json().catch(function () { return {}; }).then(function (cuerpoError) {
-           const e = new Error((cuerpoError.error && cuerpoError.error.mensaje) || 'HTTP ' + r.status);
+           const e = new Error(cuerpoError.message || 'HTTP ' + r.status);
            e.status = r.status;
            e.tipo = (r.status >= 500 || r.status === 408 || r.status === 429) ? 'servidor' : 'rechazo';
            throw e;

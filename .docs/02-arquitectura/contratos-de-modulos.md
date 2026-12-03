@@ -60,6 +60,8 @@ Ningún número mágico de las reglas se escribe fuera de `CONFIG.REGLAS`.
 
 `ApiClient` solo hace `GET`. Los `POST` los hace `SyncHelper`.
 
+Todas las respuestas de la API usan `{ error, statusCode, message, data }`; los errores agregan `timestamp`, `path`, `method`, `errorCode` y `details`. `ApiClient` devuelve `cuerpo.data`. `SyncHelper` clasifica primero con `Response.ok`/`Response.status` y usa `cuerpo.message` como motivo legible.
+
 ## `SyncHelper` — `js/helpers/sync-helper.js` (I3, worker-safe)
 
 | Función | Regresa | Notas |

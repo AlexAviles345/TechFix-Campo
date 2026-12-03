@@ -141,7 +141,7 @@ nodeTest.test('POST /ordenes es idempotente y detecta folios reutilizados', func
       assert.equal(respuesta.status, 409);
       return respuesta.json();
     })
-    .then(function (cuerpo) { assert.equal(cuerpo.error.codigo, 'FOLIO_CONFLICTO'); });
+    .then(function (cuerpo) { assert.equal(cuerpo.errorCode, 'FOLIO_CONFLICTO'); });
 });
 
 nodeTest.test('RN-01 rechaza órdenes sin evidencia fotográfica', function () {
@@ -149,7 +149,22 @@ nodeTest.test('RN-01 rechaza órdenes sin evidencia fotográfica', function () {
   orden.equipo.fotosEvidenciaBase64 = [];
   return publicarOrden(orden)
     .then(function (respuesta) { assert.equal(respuesta.status, 422); return respuesta.json(); })
-    .then(function (cuerpo) { assert.equal(cuerpo.error.codigo, 'RN-01'); });
+    .then(function (cuerpo) { assert.equal(cuerpo.errorCode, 'RN-01'); });
+});
+
+nodeTest.test('VALIDACION agrupa los detalles por campo sin exponer trazas', function () {
+  return publicarOrden({})
+    .then(function (respuesta) {
+      assert.equal(respuesta.status, 400);
+      return respuesta.json();
+    })
+    .then(function (cuerpo) {
+      assert.equal(cuerpo.error, true);
+      assert.equal(cuerpo.errorCode, 'VALIDACION');
+      assert.ok(Array.isArray(cuerpo.errors.folioOrden));
+      assert.equal(cuerpo.errors.folioOrden[0], 'folioOrden es obligatorio.');
+      assert.equal(Object.prototype.hasOwnProperty.call(cuerpo, 'stack'), false);
+    });
 });
 
 nodeTest.test('RN-03 exige calle y colonia en el Plan B manual', function () {
@@ -157,7 +172,7 @@ nodeTest.test('RN-03 exige calle y colonia en el Plan B manual', function () {
   orden.geolocalizacionRecepcion.referenciaManual.calle = '';
   return publicarOrden(orden)
     .then(function (respuesta) { assert.equal(respuesta.status, 422); return respuesta.json(); })
-    .then(function (cuerpo) { assert.equal(cuerpo.error.codigo, 'RN-03'); });
+    .then(function (cuerpo) { assert.equal(cuerpo.errorCode, 'RN-03'); });
 });
 
 nodeTest.test('RN-05 exige anticipo de 30 por ciento cuando el total supera 1500', function () {
@@ -166,7 +181,7 @@ nodeTest.test('RN-05 exige anticipo de 30 por ciento cuando el total supera 1500
   orden.saldoPendiente = 1250;
   return publicarOrden(orden)
     .then(function (respuesta) { assert.equal(respuesta.status, 422); return respuesta.json(); })
-    .then(function (cuerpo) { assert.equal(cuerpo.error.codigo, 'RN-05'); });
+    .then(function (cuerpo) { assert.equal(cuerpo.errorCode, 'RN-05'); });
 });
 
 nodeTest.test('la API rechaza una orden nueva que no inicia en recibido', function () {
@@ -174,5 +189,5 @@ nodeTest.test('la API rechaza una orden nueva que no inicia en recibido', functi
   orden.estatusReparacion = 'diagnostico';
   return publicarOrden(orden)
     .then(function (respuesta) { assert.equal(respuesta.status, 422); return respuesta.json(); })
-    .then(function (cuerpo) { assert.equal(cuerpo.error.codigo, 'VALIDACION'); });
+    .then(function (cuerpo) { assert.equal(cuerpo.errorCode, 'VALIDACION'); });
 });

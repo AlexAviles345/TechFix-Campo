@@ -6,8 +6,9 @@
 
 - Base: `/api/v1`. JSON en ambos sentidos. Nombres de campos = [modelo-de-datos](../02-arquitectura/modelo-de-datos.md).
 - Fechas en epoch ms. Dinero con 2 decimales.
-- Respuesta exitosa: `{ "ok": true, "data": ... }`
-- Respuesta de error: `{ "ok": false, "error": { "codigo": "RN-05", "mensaje": "texto para el usuario", "detalles": [] } }`
+- Respuesta exitosa: `{ "error": false, "statusCode": 200, "message": "Operación exitosa.", "data": ... }`
+- Respuesta de error: `{ "error": true, "statusCode": 422, "timestamp": 1764772320000, "path": "/api/v1/ordenes", "method": "POST", "message": "texto para el usuario", "errorCode": "RN-05", "details": [] }`
+- `statusCode` siempre coincide con el estado HTTP real. Los errores `VALIDACION` agregan `errors`, agrupado por campo. `meta` queda reservado para respuestas paginadas.
 
 ### Códigos HTTP y cómo los interpreta el cliente
 
@@ -27,7 +28,7 @@
 ### `GET /api/v1/salud`
 
 Verifica que la API responde. La usan la etapa "Comprobar salud" del pipeline de Jenkins y la revisión previa a la defensa.
-`200 → { ok: true, data: { estado: 'ok', hora: 1764772320000 } }`
+`200 → { error: false, statusCode: 200, message: 'API disponible.', data: { estado: 'ok', hora: 1764772320000 } }`
 
 ### `GET /api/v1/catalogo-servicios`
 
@@ -94,7 +95,7 @@ Cuerpo: `Movimiento` (ver modelo de datos).
 
 ### RN-07 en el servidor
 
-No existe `PUT`/`PATCH`/`DELETE` sobre `/ordenes/:folio`. Cualquiera de esos métodos responde `405` con `codigo: 'RN-07'`. La única forma de modificar una orden es `POST .../movimientos`.
+No existe `PUT`/`PATCH`/`DELETE` sobre `/ordenes/:folio`. Cualquiera de esos métodos responde `405` con `errorCode: 'RN-07'`. La única forma de modificar una orden es `POST .../movimientos`.
 
 ## Ejemplos rápidos (curl)
 
@@ -116,4 +117,4 @@ curl https://<subdominio>.duckdns.org/api/v1/salud
 - `express.json({ limit: '5mb' })`: 3 fotos de ~800 px en JPEG 0.7 rondan 100–250 KB cada una en base64. En producción, Nginx debe tener el mismo límite (`client_max_body_size 5m`). Si no, responde `413` sin cabeceras CORS y el cliente lo confunde con falta de red.
 - CORS lo resuelve **solo** Express. Nginx no agrega cabeceras `Access-Control-*`, porque saldrían duplicadas.
 - El manejador de `405` (RN-07) no debe interceptar `OPTIONS`: es el *preflight* que el navegador envía antes de cada `POST` con `Content-Type: application/json`.
-- Sin autenticación (fuera de alcance), pero nunca devolver trazas de error al cliente: el manejador de errores responde `500 INTERNO` con mensaje genérico y registra el detalle en consola.
+- Sin autenticación (fuera de alcance), pero nunca devolver trazas de error al cliente: el manejador de errores responde `500 INTERNO` con mensaje genérico, ruta sin query string y registra el detalle únicamente en consola.

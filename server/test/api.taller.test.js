@@ -116,7 +116,7 @@ nodeTest.test('GET /ordenes aplica filtros, límite y elimina las fotografías d
 nodeTest.test('GET /ordenes rechaza límites mayores a 100', function () {
   return fetch(baseUrl + '/api/v1/ordenes?limite=101')
     .then(function (respuesta) { assert.equal(respuesta.status, 400); return respuesta.json(); })
-    .then(function (cuerpo) { assert.equal(cuerpo.error.codigo, 'VALIDACION'); });
+    .then(function (cuerpo) { assert.equal(cuerpo.errorCode, 'VALIDACION'); });
 });
 
 nodeTest.test('GET /ordenes/:folio entrega fotos y movimientos, y responde 404 si no existe', function () {
@@ -128,7 +128,7 @@ nodeTest.test('GET /ordenes/:folio entrega fotos y movimientos, y responde 404 s
       return fetch(baseUrl + '/api/v1/ordenes/NO-EXISTE');
     })
     .then(function (respuesta) { assert.equal(respuesta.status, 404); return respuesta.json(); })
-    .then(function (cuerpo) { assert.equal(cuerpo.error.codigo, 'NO_ENCONTRADO'); });
+    .then(function (cuerpo) { assert.equal(cuerpo.errorCode, 'NO_ENCONTRADO'); });
 });
 
 nodeTest.test('los movimientos son idempotentes, secuenciales y aplican RN-06', function () {
@@ -145,12 +145,12 @@ nodeTest.test('los movimientos son idempotentes, secuenciales y aplican RN-06', 
     .then(function (respuesta) { assert.equal(respuesta.status, 201); return peticionJson('/api/v1/ordenes/' + folio + '/movimientos', 'POST', diagnostico); })
     .then(function (respuesta) { assert.equal(respuesta.status, 200); return peticionJson('/api/v1/ordenes/' + folio + '/movimientos', 'POST', salto); })
     .then(function (respuesta) { assert.equal(respuesta.status, 409); return respuesta.json(); })
-    .then(function (cuerpo) { assert.equal(cuerpo.error.codigo, 'TRANSICION_INVALIDA'); return peticionJson('/api/v1/ordenes/' + folio + '/movimientos', 'POST', reparado); })
+    .then(function (cuerpo) { assert.equal(cuerpo.errorCode, 'TRANSICION_INVALIDA'); return peticionJson('/api/v1/ordenes/' + folio + '/movimientos', 'POST', reparado); })
     .then(function (respuesta) { assert.equal(respuesta.status, 201); return peticionJson('/api/v1/ordenes/' + folio + '/movimientos', 'POST', entregaConSaldo); })
     .then(function (respuesta) { assert.equal(respuesta.status, 422); return respuesta.json(); })
-    .then(function (cuerpo) { assert.equal(cuerpo.error.codigo, 'RN-06'); return peticionJson('/api/v1/ordenes/' + folio + '/movimientos', 'POST', entregaSinPrueba); })
+    .then(function (cuerpo) { assert.equal(cuerpo.errorCode, 'RN-06'); return peticionJson('/api/v1/ordenes/' + folio + '/movimientos', 'POST', entregaSinPrueba); })
     .then(function (respuesta) { assert.equal(respuesta.status, 422); return respuesta.json(); })
-    .then(function (cuerpo) { assert.equal(cuerpo.error.codigo, 'RN-06'); return peticionJson('/api/v1/ordenes/' + folio + '/movimientos', 'POST', entrega); })
+    .then(function (cuerpo) { assert.equal(cuerpo.errorCode, 'RN-06'); return peticionJson('/api/v1/ordenes/' + folio + '/movimientos', 'POST', entrega); })
     .then(function (respuesta) { assert.equal(respuesta.status, 201); return fetch(baseUrl + '/api/v1/ordenes/' + folio); })
     .then(function (respuesta) { return respuesta.json(); })
     .then(function (cuerpo) {
@@ -169,7 +169,7 @@ nodeTest.test('RN-07 bloquea edición y eliminación sin interceptar OPTIONS', f
       return respuesta.json();
     })
     .then(function (cuerpo) {
-      assert.equal(cuerpo.error.codigo, 'RN-07');
+      assert.equal(cuerpo.errorCode, 'RN-07');
       return fetch(baseUrl + '/api/v1/ordenes', {
         method: 'OPTIONS',
         headers: {
