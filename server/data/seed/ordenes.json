@@ -1,0 +1,148 @@
+[
+  {
+    "folioOrden": "TFC-261120-1530-SEED",
+    "idCliente": "CLI-0001",
+    "cliente": {
+      "idCliente": "CLI-0001",
+      "nombreCompleto": "María López Ruiz",
+      "telefono": "7771234567",
+      "direccion": "Av. Universidad 1001, Chamilpa, Cuernavaca, Morelos",
+      "latitudDomicilio": 18.982183,
+      "longitudDomicilio": -99.238474,
+      "clienteFrecuente": true
+    },
+    "idTecnicoAsignado": "TEC-02",
+    "tipoRecepcion": "taller",
+    "equipo": {
+      "numeroSerie": "R58N123ABC",
+      "tipoEquipo": "telefonia",
+      "marca": "Samsung",
+      "modelo": "A54",
+      "fallaReportada": "Pantalla sin imagen después de una caída",
+      "accesoriosRecibidos": ["funda"],
+      "condicionEstetica": "Golpe visible en la esquina superior derecha",
+      "fotosEvidenciaBase64": ["data:image/jpeg;base64,/9j/2Q=="]
+    },
+    "esGarantia": false,
+    "folioGarantiaOrigen": null,
+    "serviciosCotizados": [
+      {
+        "codigoServicio": "SRV-TEL-PANT",
+        "descripcion": "Cambio de pantalla de smartphone",
+        "costoManoObra": 450,
+        "costoRefaccion": 1200,
+        "tiempoEstimadoHoras": 2,
+        "aplicaGarantia": true
+      }
+    ],
+    "costoTotal": 1650,
+    "anticipoPagado": 495,
+    "saldoPendiente": 0,
+    "estatusReparacion": "entregado",
+    "geolocalizacionRecepcion": null,
+    "pruebaFuncional": {
+      "confirmada": true,
+      "observaciones": "Pantalla, táctil y carga funcionando correctamente",
+      "fecha": 1795564500000
+    },
+    "fechaRecepcion": 1795210200000,
+    "fechaEntrega": 1795564800000,
+    "fechaRegistroServidor": 1795210205000,
+    "movimientos": [
+      {
+        "idMovimiento": "SEED-REC-DIAG-01",
+        "folioOrden": "TFC-261120-1530-SEED",
+        "numeroSerie": "R58N123ABC",
+        "estatusAnterior": "recibido",
+        "estatusNuevo": "diagnostico",
+        "fecha": 1795296600000,
+        "idTecnico": "TEC-02",
+        "pagoRecibido": 0,
+        "pruebaFuncional": null,
+        "nota": "Diagnóstico confirmado",
+        "origen": "servidor"
+      },
+      {
+        "idMovimiento": "SEED-DIAG-REP-01",
+        "folioOrden": "TFC-261120-1530-SEED",
+        "numeroSerie": "R58N123ABC",
+        "estatusAnterior": "diagnostico",
+        "estatusNuevo": "reparado",
+        "fecha": 1795473000000,
+        "idTecnico": "TEC-02",
+        "pagoRecibido": 0,
+        "pruebaFuncional": null,
+        "nota": "Pantalla sustituida",
+        "origen": "servidor"
+      },
+      {
+        "idMovimiento": "SEED-REP-ENT-01",
+        "folioOrden": "TFC-261120-1530-SEED",
+        "numeroSerie": "R58N123ABC",
+        "estatusAnterior": "reparado",
+        "estatusNuevo": "entregado",
+        "fecha": 1795564800000,
+        "idTecnico": "TEC-02",
+        "pagoRecibido": 1155,
+        "pruebaFuncional": {
+          "confirmada": true,
+          "observaciones": "Pantalla, táctil y carga funcionando correctamente",
+          "fecha": 1795564500000
+        },
+        "nota": "Equipo entregado y liquidado",
+        "origen": "servidor"
+      }
+    ]
+  },
+  {
+    "folioOrden": "TFC-260925-1000-SEED",
+    "idCliente": "CLI-0002",
+    "cliente": {
+      "idCliente": "CLI-0002",
+      "nombreCompleto": "Carlos Hernández Díaz",
+      "telefono": "7772345678",
+      "direccion": "Centro, Cuernavaca, Morelos",
+      "latitudDomicilio": 18.921785,
+      "longitudDomicilio": -99.234702,
+      "clienteFrecuente": true
+    },
+    "idTecnicoAsignado": "TEC-01",
+    "tipoRecepcion": "taller",
+    "equipo": {
+      "numeroSerie": "HP-OLD-2025",
+      "tipoEquipo": "computo",
+      "marca": "HP",
+      "modelo": "Pavilion 15",
+      "fallaReportada": "Sistema lento y apagados inesperados",
+      "accesoriosRecibidos": ["cargador"],
+      "condicionEstetica": "Desgaste normal de uso",
+      "fotosEvidenciaBase64": ["data:image/jpeg;base64,/9j/2Q=="]
+    },
+    "esGarantia": false,
+    "folioGarantiaOrigen": null,
+    "serviciosCotizados": [
+      {
+        "codigoServicio": "SRV-COMP-DIAG",
+        "descripcion": "Diagnóstico integral de equipo de cómputo",
+        "costoManoObra": 350,
+        "costoRefaccion": 0,
+        "tiempoEstimadoHoras": 2,
+        "aplicaGarantia": true
+      }
+    ],
+    "costoTotal": 350,
+    "anticipoPagado": 0,
+    "saldoPendiente": 0,
+    "estatusReparacion": "entregado",
+    "geolocalizacionRecepcion": null,
+    "pruebaFuncional": {
+      "confirmada": true,
+      "observaciones": "Pruebas de carga y estabilidad correctas",
+      "fecha": 1790898900000
+    },
+    "fechaRecepcion": 1790352000000,
+    "fechaEntrega": 1790899200000,
+    "fechaRegistroServidor": 1790352005000,
+    "movimientos": []
+  }
+]

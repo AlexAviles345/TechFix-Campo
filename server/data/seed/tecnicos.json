@@ -1,0 +1,26 @@
+[
+  {
+    "idTecnico": "TEC-01",
+    "nombre": "Luis Pérez Hernández",
+    "especialidad": "computo",
+    "activo": true
+  },
+  {
+    "idTecnico": "TEC-02",
+    "nombre": "Mariana Torres Silva",
+    "especialidad": "telefonia",
+    "activo": true
+  },
+  {
+    "idTecnico": "TEC-03",
+    "nombre": "Jorge Ramírez Soto",
+    "especialidad": "linea_blanca",
+    "activo": true
+  },
+  {
+    "idTecnico": "TEC-04",
+    "nombre": "Ana Gómez Flores",
+    "especialidad": "computo",
+    "activo": false
+  }
+]

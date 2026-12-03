@@ -1,0 +1,29 @@
+[
+  {
+    "idCliente": "CLI-0001",
+    "nombreCompleto": "María López Ruiz",
+    "telefono": "7771234567",
+    "direccion": "Av. Universidad 1001, Chamilpa, Cuernavaca, Morelos",
+    "latitudDomicilio": 18.982183,
+    "longitudDomicilio": -99.238474,
+    "clienteFrecuente": true
+  },
+  {
+    "idCliente": "CLI-0002",
+    "nombreCompleto": "Carlos Hernández Díaz",
+    "telefono": "7772345678",
+    "direccion": "Centro, Cuernavaca, Morelos",
+    "latitudDomicilio": 18.921785,
+    "longitudDomicilio": -99.234702,
+    "clienteFrecuente": true
+  },
+  {
+    "idCliente": "CLI-0003",
+    "nombreCompleto": "Sofía Martínez Vega",
+    "telefono": "7773456789",
+    "direccion": "Jiutepec Centro, Jiutepec, Morelos",
+    "latitudDomicilio": 18.881861,
+    "longitudDomicilio": -99.177621,
+    "clienteFrecuente": false
+  }
+]

@@ -1,0 +1,66 @@
+[
+  {
+    "codigoServicio": "SRV-COMP-DIAG",
+    "descripcion": "Diagnóstico integral de equipo de cómputo",
+    "costoManoObra": 350,
+    "costoRefaccionBase": 0,
+    "tiempoEstimadoHoras": 2,
+    "aplicaGarantia": true
+  },
+  {
+    "codigoServicio": "SRV-COMP-SSD",
+    "descripcion": "Instalación de unidad SSD de 1 TB",
+    "costoManoObra": 450,
+    "costoRefaccionBase": 1350,
+    "tiempoEstimadoHoras": 3,
+    "aplicaGarantia": true
+  },
+  {
+    "codigoServicio": "SRV-COMP-LIMP",
+    "descripcion": "Limpieza interna y mantenimiento preventivo",
+    "costoManoObra": 600,
+    "costoRefaccionBase": 150,
+    "tiempoEstimadoHoras": 3,
+    "aplicaGarantia": false
+  },
+  {
+    "codigoServicio": "SRV-TEL-PANT",
+    "descripcion": "Cambio de pantalla de smartphone",
+    "costoManoObra": 450,
+    "costoRefaccionBase": 1200,
+    "tiempoEstimadoHoras": 2,
+    "aplicaGarantia": true
+  },
+  {
+    "codigoServicio": "SRV-TEL-BAT",
+    "descripcion": "Cambio de batería de smartphone",
+    "costoManoObra": 300,
+    "costoRefaccionBase": 650,
+    "tiempoEstimadoHoras": 1.5,
+    "aplicaGarantia": true
+  },
+  {
+    "codigoServicio": "SRV-TEL-CARGA",
+    "descripcion": "Reparación de centro de carga",
+    "costoManoObra": 500,
+    "costoRefaccionBase": 450,
+    "tiempoEstimadoHoras": 2.5,
+    "aplicaGarantia": true
+  },
+  {
+    "codigoServicio": "SRV-LB-LAV",
+    "descripcion": "Diagnóstico y reparación básica de lavadora",
+    "costoManoObra": 900,
+    "costoRefaccionBase": 800,
+    "tiempoEstimadoHoras": 5,
+    "aplicaGarantia": true
+  },
+  {
+    "codigoServicio": "SRV-LB-REFRI",
+    "descripcion": "Servicio a sistema de enfriamiento de refrigerador",
+    "costoManoObra": 1100,
+    "costoRefaccionBase": 950,
+    "tiempoEstimadoHoras": 6,
+    "aplicaGarantia": true
+  }
+]
