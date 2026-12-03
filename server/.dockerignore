@@ -1,6 +1,5 @@
 node_modules
 .env
-data/db
 test
 scripts
 Dockerfile

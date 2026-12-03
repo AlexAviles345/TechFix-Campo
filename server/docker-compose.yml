@@ -1,4 +1,25 @@
 services:
+  mysql:
+    image: mysql:8.4
+    container_name: techfix-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: ${DB_NAME}
+      MYSQL_USER: ${DB_USER}
+      MYSQL_PASSWORD: ${DB_PASSWORD}
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD}
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_0900_ai_ci
+    volumes:
+      - techfix-mysql-datos:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h localhost -u root -p$${MYSQL_ROOT_PASSWORD} --silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+
   techfix-api:
     image: techfix-api:v1.0
     build:
@@ -8,12 +29,18 @@ services:
     environment:
       PORT: ${PORT}
       CORS_ORIGINS: ${CORS_ORIGINS}
-      DATA_DIR: /app/data/db
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_NAME: ${DB_NAME}
+      DB_USER: ${DB_USER}
+      DB_PASSWORD: ${DB_PASSWORD}
+      DB_CONNECTION_LIMIT: ${DB_CONNECTION_LIMIT:-10}
     ports:
       - "${PORT}:${PORT}"
-    volumes:
-      - techfix-api-datos:/app/data/db
+    depends_on:
+      mysql:
+        condition: service_healthy
 
 volumes:
-  techfix-api-datos:
+  techfix-mysql-datos:
     external: true

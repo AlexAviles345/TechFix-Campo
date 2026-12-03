@@ -36,13 +36,9 @@ pipeline {
 
         stage('Eliminar imagenes') {
             steps {
-                echo 'Eliminando imágenes antiguas...'
+                echo 'Eliminando únicamente la imagen anterior de la API...'
                 sh '''
-                    IMAGES=$(docker compose -p ${COMPOSE_PROJECT_NAME} -f ${COMPOSE_FILE} --env-file ${ENV_FILE} config --images | sort -u)
-                    for IMAGE in $IMAGES; do
-                        echo "Eliminando imagen: $IMAGE"
-                        docker rmi "$IMAGE" || true
-                    done
+                    docker rmi techfix-api:v1.0 || true
                 '''
             }
         }
@@ -67,15 +63,18 @@ pipeline {
 
         stage('Comprobar salud') {
             steps {
-                echo 'Esperando a que la API responda...'
+                echo 'Esperando a que MySQL y la API respondan...'
                 sh '''
-                    for i in $(seq 1 10); do
-                        if curl -fsS http://localhost:3000/api/v1/salud; then
+                    for i in $(seq 1 20); do
+                        MYSQL_STATUS=$(docker inspect --format='{{.State.Health.Status}}' techfix-mysql 2>/dev/null || true)
+                        if [ "$MYSQL_STATUS" = "healthy" ] && curl -fsS http://localhost:3000/api/v1/salud; then
                             exit 0
                         fi
                         sleep 3
                     done
-                    echo "La API no respondió en /api/v1/salud"
+                    echo "MySQL o la API no alcanzaron un estado saludable"
+                    docker logs --tail 100 techfix-mysql || true
+                    docker logs --tail 100 techfix-api || true
                     exit 1
                 '''
             }
