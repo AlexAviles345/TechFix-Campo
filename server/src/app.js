@@ -8,6 +8,7 @@ const saludRoutes = require('./routes/salud.routes');
 const catalogoRoutes = require('./routes/catalogo.routes');
 const tecnicosRoutes = require('./routes/tecnicos.routes');
 const clientesRoutes = require('./routes/clientes.routes');
+const ordenesRoutes = require('./routes/ordenes.routes');
 const logger = require('./middlewares/logger');
 const notFound = require('./middlewares/not-found');
 const errorHandler = require('./middlewares/error-handler');
@@ -51,6 +52,7 @@ function crearApp() {
   app.use('/api/v1/catalogo-servicios', catalogoRoutes);
   app.use('/api/v1/tecnicos', tecnicosRoutes);
   app.use('/api/v1/clientes', clientesRoutes);
+  app.use('/api/v1/ordenes', ordenesRoutes);
 
   app.use(notFound);
   app.use(errorHandler);
