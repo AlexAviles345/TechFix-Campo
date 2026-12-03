@@ -15,6 +15,8 @@ API REST propia para recibir las órdenes offline de la PWA, consultar la carga 
 
 Requisitos: Node.js 20 o superior y npm.
 
+El repositorio incluye `.npmrc` con `https://registry.npmmirror.com/` como mirror. La opción `replace-registry-host=always` también redirige las URLs resueltas que ya estén guardadas en `package-lock.json`, por lo que `npm install`, `npm ci`, Docker y Jenkins no necesitan acceder a `registry.npmjs.org`.
+
 ```bash
 cd server
 cp .env.example .env
