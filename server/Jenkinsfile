@@ -1,0 +1,92 @@
+pipeline {
+    agent any
+
+    environment {
+        COMPOSE_PROJECT_NAME = 'techfix'
+        COMPOSE_FILE = 'server/docker-compose.yml'
+        ENV_FILE = credentials('techfix-api-env')
+    }
+
+    stages {
+        stage('Verificar') {
+            steps {
+                echo 'Verificando restricciones y pruebas de la API...'
+                sh '''
+                    if grep -rnE "\\basync\\b|\\bawait\\b" server/src --include=*.js; then
+                        echo "Se encontró async/await: el despliegue se cancela"
+                        exit 1
+                    fi
+                    docker run --rm \
+                        -v "$WORKSPACE/server:/origen:ro" \
+                        -w /tmp/api \
+                        node:20-alpine \
+                        sh -c 'cp -R /origen/. . && npm ci && npm test'
+                '''
+            }
+        }
+
+        stage('Parar servicios') {
+            steps {
+                echo 'Deteniendo contenedores...'
+                sh '''
+                    docker compose -p ${COMPOSE_PROJECT_NAME} -f ${COMPOSE_FILE} --env-file ${ENV_FILE} down || true
+                '''
+            }
+        }
+
+        stage('Eliminar imagenes') {
+            steps {
+                echo 'Eliminando únicamente la imagen anterior de la API...'
+                sh '''
+                    docker rmi techfix-api:v1.0 || true
+                '''
+            }
+        }
+
+        stage('Construir imágenes') {
+            steps {
+                echo 'Generando nuevas imágenes...'
+                sh '''
+                    docker compose -p ${COMPOSE_PROJECT_NAME} -f ${COMPOSE_FILE} --env-file ${ENV_FILE} build --no-cache
+                '''
+            }
+        }
+
+        stage('Levantar servicios') {
+            steps {
+                echo 'Levantando contenedores...'
+                sh '''
+                    docker compose -p ${COMPOSE_PROJECT_NAME} -f ${COMPOSE_FILE} --env-file ${ENV_FILE} up -d --force-recreate
+                '''
+            }
+        }
+
+        stage('Comprobar salud') {
+            steps {
+                echo 'Esperando a que MySQL y la API respondan...'
+                sh '''
+                    for i in $(seq 1 20); do
+                        MYSQL_STATUS=$(docker inspect --format='{{.State.Health.Status}}' techfix-mysql 2>/dev/null || true)
+                        if [ "$MYSQL_STATUS" = "healthy" ] && curl -fsS http://localhost:3000/api/v1/salud; then
+                            exit 0
+                        fi
+                        sleep 3
+                    done
+                    echo "MySQL o la API no alcanzaron un estado saludable"
+                    docker logs --tail 100 techfix-mysql || true
+                    docker logs --tail 100 techfix-api || true
+                    exit 1
+                '''
+            }
+        }
+    }
+
+    post {
+        success {
+            echo 'Despliegue de la API finalizado'
+        }
+        failure {
+            echo 'Ocurrió un error en el despliegue de la API'
+        }
+    }
+}

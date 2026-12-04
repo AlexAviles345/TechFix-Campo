@@ -1,0 +1,48 @@
+# Matriz de pruebas
+
+## Matriz de pruebas por regla de negocio
+
+Responsable de ejecutarla: Integrante 4 (T4.7). Cada fila se prueba **offline** salvo que diga lo contrario. Marca ✅/❌ y la fecha.
+
+| ID | Regla | Escenario | Resultado esperado |
+|---|---|---|---|
+| P-01 | RN-01 | Confirmar sin fotos | Bloqueado: "Se requiere al menos 1 fotografía" |
+| P-02 | RN-01 | Intentar una 4.ª foto | El botón de capturar se deshabilita |
+| P-03 | RN-01 | Abrir el paso de evidencia | Aparece la tarjeta de pre-permiso; **no** aparece el diálogo nativo hasta aceptar |
+| P-04 | RN-02 | Capturar con cámara de alta resolución | En IndexedDB la foto empieza con `data:image/jpeg` y mide ≤ 800 px de ancho |
+| P-05 | RN-02 | Capturar una foto | El indicador de cámara del sistema se apaga al terminar |
+| P-06 | RN-03 | Domicilio, GPS con `accuracy ≤ 50` y a < 200 m | Sin alerta |
+| P-07 | RN-03 | Domicilio, GPS con `accuracy ≤ 50` y a > 200 m | Alerta `ubicacion_discrepante`; no deja avanzar sin nota |
+| P-08 | RN-03 | `accuracy > 50` (prueba en interior o laptop) | Ofrece reintentar o Plan B; no marca discrepancia |
+| P-09 | RN-03 | Negar el permiso de ubicación | Plan B manual (calle/colonia); la orden se termina |
+| P-10 | RN-03 | Recepción en `taller` | El paso de ubicación no aparece |
+| P-11 | RN-04 | Serie entregada hace 10 días | `esGarantia: true`, mano de obra $0.00, aviso con folio origen |
+| P-12 | RN-04 | Serie entregada hace 31 días | Sin garantía |
+| P-13 | RN-05 | Total $1,500.00 | No exige anticipo |
+| P-14 | RN-05 | Total $1,650.00 y anticipo $400 | Bloqueado; mínimo sugerido $495.00 |
+| P-15 | RN-05 | Total $1,650.00 en garantía | No exige anticipo |
+| P-16 | RN-05 | Intentar editar una tarifa | No hay control para hacerlo |
+| P-17 | RN-06 | Entregar con saldo pendiente | Bloqueado con motivo |
+| P-18 | RN-06 | Entregar sin marcar prueba funcional | Bloqueado con motivo |
+| P-19 | RN-06 | `recibido → reparado` | Bloqueado (no se saltan estatus) |
+| P-20 | RN-07 | Orden sincronizada | Datos de recepción en solo lectura; `DBHelper.actualizarOrden` sobre la serie rechaza con `RN-07` (probar en consola) |
+| P-21 | RN-07 | Cambiar estatus de una orden sincronizada offline | Se crea movimiento `pendiente` en `bitacora_taller`; la orden no se reescribe |
+
+## Pruebas técnicas (DevTools)
+
+| ID | Qué | Cómo | Esperado |
+|---|---|---|---|
+| T-01 | App Shell offline | Network → Offline → recargar | La app carga completa |
+| T-02 | Scope en Pages | Application → Service Workers | Scope `/TechFix-Campo/`, *activated and is running* |
+| T-03 | Manifest | Application → Manifest | Sin advertencias; iconos 192 y 512 |
+| T-04 | TTL | Cache Storage → `techfix-datos-v1` → cabeceras | `x-sw-timestamp` presente; con TTL vencido sale a la red |
+| T-05 | FIFO | 30 consultas distintas al historial | `techfix-historial-v1` ≤ 25 entradas |
+| T-06 | Actualización del SW | Subir `VERSION` y recargar | Contenedor viejo borrado; nueva versión activa |
+| T-07 | Esquema | Application → IndexedDB | 4 stores con sus índices |
+| T-08 | Transacción multi-store | Forzar fallo en el upsert del cliente | No queda la orden a medias |
+| T-09 | Background Sync | Background Services → Background Sync → grabar | Aparece `sync-techfix` registrado y luego despachado |
+| T-10 | Pestaña cerrada | Offline → orden → cerrar pestaña → Online → reabrir | `sincronizado` |
+| T-11 | Sin duplicados | Network → filtrar `POST` durante la sincronización en Chrome | Un solo `POST` por orden |
+| T-12 | Fallback | En Safari o Firefox: Offline → orden → Online | Se sincroniza por el evento `online` |
+| T-13 | Rechazo | Hacer que la API responda 422 (p. ej. anticipo alterado en consola) | `rechazado` con motivo en la bandeja |
+| T-14 | Restricción de la actividad | `grep -rnE "\basync\b\|\bawait\b" client/` | Sin resultados |

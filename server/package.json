@@ -1,0 +1,23 @@
+{
+  "name": "techfix-campo-api",
+  "version": "0.1.0",
+  "private": true,
+  "description": "API REST para la PWA offline-first TechFix Campo",
+  "main": "src/index.js",
+  "scripts": {
+    "start": "node --env-file=.env src/index.js",
+    "dev": "node --watch --env-file=.env src/index.js",
+    "test": "node --test --test-concurrency=1 test/api.catalogos.test.js test/api.ordenes.test.js test/api.taller.test.js",
+    "test:mysql": "node --env-file=.env scripts/probar-mysql.js",
+    "check:async": "node scripts/verificar-asincronia.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "cors": "^2.8.5",
+    "express": "^4.21.2",
+    "mysql2": "^3.26.1",
+    "swagger-ui-express": "^5.0.1"
+  }
+}
