@@ -3,17 +3,57 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#06464d">
+  <meta name="description" content="Recepción y trazabilidad offline de equipos para servicio técnico.">
   <title>TechFix Campo</title>
+  <link rel="stylesheet" href="./css/base.css">
+  <link rel="stylesheet" href="./css/layout.css">
+  <link rel="stylesheet" href="./css/componentes.css">
 </head>
 <body>
-  <main id="vista"></main>
+  <a class="saltar-contenido" href="#vista">Saltar al contenido</a>
+
+  <header class="encabezado-app">
+    <div class="marca">
+      <span class="marca__simbolo" aria-hidden="true">TF</span>
+      <div>
+        <h1 class="marca__nombre">TechFix Campo</h1>
+        <span class="marca__subtitulo">Recepción y trazabilidad</span>
+      </div>
+    </div>
+    <div class="encabezado-app__acciones">
+      <span id="badge-red" class="badge-red" role="status">En línea</span>
+      <button id="btn-instalar" class="boton boton--secundario" type="button" hidden>Instalar</button>
+    </div>
+  </header>
+
+  <div id="instrucciones-ios" class="tarjeta" hidden></div>
+
+  <main id="vista" class="contenido-app" tabindex="-1"></main>
+
+  <nav class="navegacion-principal" aria-label="Navegación principal">
+    <a href="#/recepcion" data-ruta>Recepción</a>
+    <a href="#/bandeja" data-ruta>Bandeja</a>
+    <a href="#/taller" data-ruta>Taller</a>
+  </nav>
+
+  <div id="indicador-carga" class="indicador-carga" hidden>
+    <div class="indicador-carga__contenido" role="status" aria-live="polite">
+      <strong id="indicador-carga-texto">Cargando…</strong>
+      <div class="indicador-carga__barra" aria-hidden="true"></div>
+    </div>
+  </div>
+
+  <div id="toasts" class="contenedor-toasts" role="status" aria-live="polite" aria-atomic="false"></div>
 
   <!-- Orden oficial de scripts. Se habilitan conforme cada integrante entrega su módulo. -->
   <script src="./js/config.js"></script>
   <!-- helpers: db-helper · sync-helper · camera-helper · geo-helper -->
   <!-- services: api-client · sync-cliente · outbox-service -->
   <!-- domain: orden · cotizador · reglas-negocio · estatus · metricas -->
-  <!-- ui: ui-helpers · router · pasos y vistas -->
-  <!-- app.js siempre se carga al final -->
+  <script src="./js/ui/ui-helpers.js"></script>
+  <script src="./js/ui/router.js"></script>
+  <!-- pasos y vistas de I2, I3 e I4 se agregan aquí cuando existan -->
+  <script src="./js/app.js"></script>
 </body>
 </html>
