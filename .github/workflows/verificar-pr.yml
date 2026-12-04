@@ -1,0 +1,20 @@
+name: Verificar Pull Request
+
+on:
+  pull_request:
+    branches: [develop, main]
+
+permissions:
+  contents: read
+
+jobs:
+  verificar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Prohibir async y await
+        run: |
+          if grep -rnE "\basync\b|\bawait\b" client/ server/src/ --include=*.js; then
+            echo "::error::Se encontró async/await. Usa new Promise / .then() / .catch()."
+            exit 1
+          fi
