@@ -73,6 +73,20 @@
   color: var(--color-texto-suave);
 }
 
+.guia-instalacion {
+  max-width: 72rem;
+  margin: var(--espacio-4) var(--espacio-4) 0;
+  padding: var(--espacio-4);
+  color: #573400;
+  background: #fff4df;
+  border-color: #e8b766;
+  box-shadow: none;
+}
+
+.guia-instalacion p {
+  margin: 0;
+}
+
 .campo {
   display: grid;
   gap: var(--espacio-2);
@@ -191,6 +205,11 @@
 }
 
 @media (min-width: 48rem) {
+  .guia-instalacion {
+    margin-right: auto;
+    margin-left: auto;
+  }
+
   .contenedor-toasts {
     bottom: var(--espacio-4);
   }

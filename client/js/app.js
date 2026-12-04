@@ -1,6 +1,8 @@
 (function () {
   'use strict';
 
+  let eventoInstalacion = null;
+
   function actualizarIndicadorRed() {
     const badge = document.getElementById('badge-red');
     if (!badge) return;
@@ -31,12 +33,68 @@
       });
   }
 
+  function ocultarBotonInstalar() {
+    const boton = document.getElementById('btn-instalar');
+    if (boton) boton.hidden = true;
+  }
+
+  function prepararInstalacion(evento) {
+    const boton = document.getElementById('btn-instalar');
+    evento.preventDefault();
+    eventoInstalacion = evento;
+    if (boton) boton.hidden = false;
+  }
+
+  function solicitarInstalacion() {
+    if (!eventoInstalacion) return;
+
+    eventoInstalacion.prompt();
+    eventoInstalacion.userChoice
+      .then(function (eleccion) {
+        if (eleccion.outcome === 'accepted') {
+          UI.toast('Instalación iniciada.', 'exito');
+        }
+        eventoInstalacion = null;
+        ocultarBotonInstalar();
+      })
+      .catch(function () {
+        UI.toast('No fue posible abrir la instalación.', 'error');
+      });
+  }
+
+  function mostrarGuiaIOS() {
+    const esIOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
+    const coincideStandalone = typeof window.matchMedia === 'function' &&
+      window.matchMedia('(display-mode: standalone)').matches;
+    const esStandalone = navigator.standalone === true || coincideStandalone;
+    const instrucciones = document.getElementById('instrucciones-ios');
+    if (!esIOS || esStandalone || !instrucciones) return;
+
+    const texto = document.createElement('p');
+    texto.textContent = 'Para instalar en iPhone: botón Compartir → Agregar a inicio. Instalar TechFix ayuda a evitar que Safari elimine los datos locales después de 7 días sin uso.';
+    instrucciones.replaceChildren(texto);
+    instrucciones.hidden = false;
+  }
+
+  function configurarInstalacion() {
+    const boton = document.getElementById('btn-instalar');
+    window.addEventListener('beforeinstallprompt', prepararInstalacion);
+    window.addEventListener('appinstalled', function () {
+      eventoInstalacion = null;
+      ocultarBotonInstalar();
+      UI.toast('TechFix se instaló correctamente.', 'exito');
+    });
+    if (boton) boton.addEventListener('click', solicitarInstalacion);
+    mostrarGuiaIOS();
+  }
+
   function iniciar() {
     actualizarIndicadorRed();
     window.addEventListener('online', actualizarIndicadorRed);
     window.addEventListener('offline', actualizarIndicadorRed);
     registrarVistasDisponibles();
     Router.iniciar();
+    configurarInstalacion();
     window.addEventListener('load', registrarServiceWorker);
   }
 
