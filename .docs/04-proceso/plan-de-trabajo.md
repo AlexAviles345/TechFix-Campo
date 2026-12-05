@@ -56,7 +56,7 @@ Cada quien construye su base **aislada** y la prueba desde la consola de DevTool
 Aquí los módulos empiezan a usarse entre sí. El orden interno importa:
 
 ```text
-T2.2 ──▶ T3.3 (SyncHelper.enviarOrden / sincronizarOutbox) ──▶ T2.3 (OutboxService) ──▶ T4.4 (confirmar orden)
+T2.2 ──▶ T3.3 (SyncHelphttps://github.com/AlexAviles345/TechFix-Campo/issues/16er.enviarOrden / sincronizarOutbox) ──▶ T2.3 (OutboxService) ──▶ T4.4 (confirmar orden)
 T3.1 + T3.2 ──▶ T3.5 (pasos de evidencia y ubicación) ──▶ T4.3 (asistente los monta)
 T2.3 ──▶ T3.4 (evento sync en sw.js + SyncCliente + fallback online)
 A1 + T2.1 ──▶ T1.4 (caché TTL + hidratación de catálogo)
