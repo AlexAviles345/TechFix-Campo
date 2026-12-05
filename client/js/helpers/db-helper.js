@@ -45,11 +45,11 @@ const DBHelper = (function () {
     });
   }
 
-  function ejecutar(store, modo, operar) {
+  function ejecutar(stores, modo, operar) {
     return abrirDB().then(function (db) {
       return new Promise(function (resolve, reject) {
         try {
-          const tx = db.transaction(store, modo);
+          const tx = db.transaction(stores, modo);
           let resultado;
           tx.oncomplete = function () { resolve(resultado); };
           tx.onerror = function (evento) { reject(evento.target.error); };
@@ -57,14 +57,26 @@ const DBHelper = (function () {
             reject(tx.error || new DOMException('Se abortó la transacción.', 'AbortError'));
           };
 
-          try {
-            resultado = operar(tx.objectStore(store), function (solicitud) {
-              solicitud.onsuccess = function () { resultado = solicitud.result; };
-              solicitud.onerror = function () { reject(solicitud.error); };
-            });
-          } catch (error) {
+          function abortar(error) {
             tx.abort();
             reject(error);
+          }
+
+          function observar(solicitud, alLeer = function (valor) { resultado = valor; }) {
+            solicitud.onsuccess = function () {
+              try {
+                alLeer(solicitud.result);
+              } catch (error) {
+                abortar(error);
+              }
+            };
+            solicitud.onerror = function () { reject(solicitud.error); };
+          }
+
+          try {
+            resultado = operar(tx, observar);
+          } catch (error) {
+            abortar(error);
           }
         } finally {
           db.close();
@@ -74,37 +86,38 @@ const DBHelper = (function () {
   }
 
   function guardar(store, objeto) {
-    return ejecutar(store, 'readwrite', function (datos, observar) {
-      observar(datos.put(objeto));
+    return ejecutar(store, 'readwrite', function (tx, observar) {
+      observar(tx.objectStore(store).put(objeto));
     });
   }
 
   function obtener(store, llave) {
-    return ejecutar(store, 'readonly', function (datos, observar) {
-      observar(datos.get(llave));
+    return ejecutar(store, 'readonly', function (tx, observar) {
+      observar(tx.objectStore(store).get(llave));
     });
   }
 
   function obtenerTodos(store) {
-    return ejecutar(store, 'readonly', function (datos, observar) {
-      observar(datos.getAll());
+    return ejecutar(store, 'readonly', function (tx, observar) {
+      observar(tx.objectStore(store).getAll());
     });
   }
 
   function obtenerPorIndice(store, indice, valor) {
-    return ejecutar(store, 'readonly', function (datos, observar) {
-      observar(datos.index(indice).getAll(valor));
+    return ejecutar(store, 'readonly', function (tx, observar) {
+      observar(tx.objectStore(store).index(indice).getAll(valor));
     });
   }
 
   function eliminar(store, llave) {
-    return ejecutar(store, 'readwrite', function (datos, observar) {
-      observar(datos.delete(llave));
+    return ejecutar(store, 'readwrite', function (tx, observar) {
+      observar(tx.objectStore(store).delete(llave));
     });
   }
 
   function reemplazarTodos(store, items) {
-    return ejecutar(store, 'readwrite', function (datos) {
+    return ejecutar(store, 'readwrite', function (tx) {
+      const datos = tx.objectStore(store);
       datos.clear();
       for (const item of items) {
         datos.put(item);
@@ -113,5 +126,127 @@ const DBHelper = (function () {
     });
   }
 
-  return { abrirDB, guardar, obtener, obtenerTodos, obtenerPorIndice, eliminar, reemplazarTodos };
+  function guardarOrdenNueva(orden) {
+    const { ORDENES, CLIENTES } = CONFIG.STORES;
+    return ejecutar([ORDENES, CLIENTES], 'readwrite', function (tx) {
+      tx.objectStore(ORDENES).put(orden);
+      tx.objectStore(CLIENTES).put(orden.cliente);
+      return orden.folioOrden;
+    });
+  }
+
+  function registrarMovimiento(movimiento) {
+    const { BITACORA, ORDENES } = CONFIG.STORES;
+    return ejecutar([BITACORA, ORDENES], 'readwrite', function (tx, observar) {
+      const ordenes = tx.objectStore(ORDENES);
+      tx.objectStore(BITACORA).add(movimiento);
+      observar(ordenes.get(movimiento.folioOrden), function (orden) {
+        if (!orden) throw new Error('No existe la orden ' + movimiento.folioOrden);
+
+        orden.estatusReparacion = movimiento.estatusNuevo;
+        orden.saldoPendiente -= movimiento.pagoRecibido ?? 0;
+        if (movimiento.pruebaFuncional != null) orden.pruebaFuncional = movimiento.pruebaFuncional;
+        if (movimiento.estatusNuevo === 'entregado') orden.fechaEntrega = movimiento.fecha;
+        ordenes.put(orden);
+      });
+      return movimiento.idMovimiento;
+    });
+  }
+
+  function modificarRegistro(store, llave, modificar) {
+    return ejecutar(store, 'readwrite', function (tx, observar) {
+      const datos = tx.objectStore(store);
+      observar(datos.get(llave), function (registro) {
+        if (!registro) throw new Error('No existe el registro ' + llave + ' en ' + store);
+
+        modificar(registro);
+        datos.put(registro);
+      });
+    });
+  }
+
+  function actualizarOrden(folio, cambios) {
+    let ordenActualizada;
+    return modificarRegistro(CONFIG.STORES.ORDENES, folio, function (orden) {
+      if (orden.estatusSync === 'sincronizado' && Object.keys(cambios).length > 0) {
+        const error = new Error('La recepción de una orden sincronizada es de solo lectura.');
+        error.codigo = 'RN-07';
+        throw error;
+      }
+      if (Object.hasOwn(cambios, 'folioOrden') && cambios.folioOrden !== folio) {
+        throw new Error('El folio de una orden no se puede cambiar.');
+      }
+      Object.assign(orden, cambios);
+      ordenActualizada = orden;
+    }).then(function () { return ordenActualizada; });
+  }
+
+  function marcarRegistro(store, llave, estatusSync, motivo) {
+    return modificarRegistro(store, llave, function (registro) {
+      registro.estatusSync = estatusSync;
+      registro.motivoRechazo = estatusSync === 'rechazado' ? (motivo ?? null) : null;
+      registro.fechaSincronizacion = estatusSync === 'sincronizado' ? Date.now() : null;
+    });
+  }
+
+  function marcarOrden(folio, estatusSync, motivo) {
+    return marcarRegistro(CONFIG.STORES.ORDENES, folio, estatusSync, motivo);
+  }
+
+  function marcarMovimiento(id, estatusSync, motivo) {
+    return marcarRegistro(CONFIG.STORES.BITACORA, id, estatusSync, motivo);
+  }
+
+  function obtenerPendientes() {
+    const { ORDENES, BITACORA } = CONFIG.STORES;
+    return Promise.all([
+      obtenerPorIndice(ORDENES, 'por_estatusSync', 'pendiente'),
+      obtenerPorIndice(BITACORA, 'por_estatusSync', 'pendiente')
+    ]).then(function ([ordenes, movimientos]) {
+      movimientos.sort(function (a, b) { return a.fecha - b.fecha; });
+      return { ordenes, movimientos };
+    });
+  }
+
+  function buscarEntregasPorSerie(numeroSerie) {
+    return obtenerPorIndice(CONFIG.STORES.BITACORA, 'por_numeroSerie', numeroSerie)
+      .then(function (movimientos) {
+        return movimientos.filter(function (movimiento) {
+          return movimiento.estatusNuevo === 'entregado';
+        });
+      });
+  }
+
+  function guardarEntregasServidor(ordenes) {
+    const store = CONFIG.STORES.BITACORA;
+    return ejecutar(store, 'readwrite', function (tx) {
+      const bitacora = tx.objectStore(store);
+      let cantidad = 0;
+      for (const orden of ordenes) {
+        if (orden.estatusReparacion !== 'entregado') continue;
+        bitacora.put({
+          idMovimiento: 'SRV-' + orden.folioOrden,
+          folioOrden: orden.folioOrden,
+          numeroSerie: orden.equipo.numeroSerie,
+          estatusAnterior: 'reparado',
+          estatusNuevo: 'entregado',
+          fecha: orden.fechaEntrega,
+          idTecnico: orden.idTecnicoAsignado,
+          pruebaFuncional: orden.pruebaFuncional,
+          origen: 'servidor',
+          estatusSync: 'sincronizado',
+          motivoRechazo: null,
+          fechaSincronizacion: orden.fechaEntrega
+        });
+        cantidad++;
+      }
+      return cantidad;
+    });
+  }
+
+  return {
+    abrirDB, guardar, obtener, obtenerTodos, obtenerPorIndice, eliminar, reemplazarTodos,
+    guardarOrdenNueva, registrarMovimiento, actualizarOrden, marcarOrden, marcarMovimiento,
+    obtenerPendientes, buscarEntregasPorSerie, guardarEntregasServidor
+  };
 })();
