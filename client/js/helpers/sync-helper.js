@@ -137,24 +137,59 @@ const SyncHelper = (function () {
     return resultados.filter(function (resultado) { return resultado === estatus; }).length;
   }
 
+  // Estado de la orden en IndexedDB, leído DESPUÉS de la fase de órdenes:
+  // así refleja tanto lo que pasó en esta ejecución como en las anteriores.
+  // Si no se puede leer, se trata como pendiente (se reintenta después).
+  function leerEstadoOrden(folio) {
+    return DBHelper.obtener(CONFIG.STORES.ORDENES, folio)
+      .then(function (orden) {
+        if (!orden) return { estatusSync: 'inexistente', motivo: null };
+        return { estatusSync: orden.estatusSync, motivo: orden.motivoRechazo };
+      })
+      .catch(function () {
+        return { estatusSync: 'pendiente', motivo: null };
+      });
+  }
+
+  function motivoSinEnviar(folio, estado) {
+    if (estado.estatusSync === 'inexistente') {
+      return 'No se envió: la orden ' + folio + ' no existe en este dispositivo.';
+    }
+    return 'No se envió: la orden ' + folio + ' fue rechazada' +
+      (estado.motivo ? ' (' + String(estado.motivo).replace(/\.+$/, '') + ').' : '.');
+  }
+
+  // Los movimientos de una orden que la API nunca va a conocer se marcan
+  // rechazados sin enviarse, con un motivo que la bandeja puede mostrar.
+  function rechazarSinEnviar(movimientos, motivo) {
+    return Promise.all(movimientos.map(function (movimiento) {
+      return DBHelper.marcarMovimiento(movimiento.idMovimiento, 'rechazado', motivo)
+        .then(function () { return 'rechazado'; })
+        .catch(function () { return 'pendiente'; });
+    }));
+  }
+
+  // Solo se envían movimientos de órdenes ya 'sincronizado'.
+  // 'pendiente' → esperan al próximo intento; 'rechazado' o inexistente → se rechazan sin enviar.
+  function sincronizarMovimientos(movimientos) {
+    const grupos = agruparPorFolio(movimientos);
+    return Promise.all(grupos.map(function (grupo) {
+      const folio = grupo[0].folioOrden;
+      return leerEstadoOrden(folio).then(function (estado) {
+        if (estado.estatusSync === 'sincronizado') return sincronizarGrupo(grupo);
+        if (estado.estatusSync === 'rechazado' || estado.estatusSync === 'inexistente') {
+          return rechazarSinEnviar(grupo, motivoSinEnviar(folio, estado));
+        }
+        return grupo.map(function () { return 'pendiente'; });
+      });
+    }));
+  }
+
   function ejecutarSincronizacion() {
     return DBHelper.obtenerPendientes().then(function (pendientes) {
       return Promise.all(pendientes.ordenes.map(sincronizarOrden))
         .then(function (resultadosOrdenes) {
-          // Un movimiento no se envía si su orden sigue pendiente: la API aún no la conoce.
-          const foliosPendientes = new Set();
-          pendientes.ordenes.forEach(function (orden, indice) {
-            if (resultadosOrdenes[indice] === 'pendiente') foliosPendientes.add(orden.folioOrden);
-          });
-
-          const enviables = [];
-          let esperando = 0;
-          pendientes.movimientos.forEach(function (movimiento) {
-            if (foliosPendientes.has(movimiento.folioOrden)) esperando++;
-            else enviables.push(movimiento);
-          });
-
-          return Promise.all(agruparPorFolio(enviables).map(sincronizarGrupo))
+          return sincronizarMovimientos(pendientes.movimientos)
             .then(function (gruposResultados) {
               const resultadosMovimientos = [].concat.apply([], gruposResultados);
               return {
@@ -163,7 +198,7 @@ const SyncHelper = (function () {
                 movimientosSincronizados: contar(resultadosMovimientos, 'sincronizado'),
                 movimientosRechazados: contar(resultadosMovimientos, 'rechazado'),
                 pendientes: contar(resultadosOrdenes, 'pendiente') +
-                  contar(resultadosMovimientos, 'pendiente') + esperando
+                  contar(resultadosMovimientos, 'pendiente')
               };
             });
         });
