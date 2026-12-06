@@ -41,6 +41,7 @@ services:
       - "${PORT}:${PORT}"
     networks:
       - techfix-internal
+      - techfix-public
     depends_on:
       mysql:
         condition: service_healthy
@@ -50,6 +51,9 @@ volumes:
     external: true
 
 networks:
+  techfix-public:
+    name: techfix-public
+    driver: bridge
   techfix-internal:
     name: techfix-internal
     driver: bridge
