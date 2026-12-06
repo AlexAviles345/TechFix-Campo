@@ -17,7 +17,7 @@ const HttpError = require('./common/errors/http-error');
 function obtenerOrigenesPermitidos() {
   return (process.env.CORS_ORIGINS || 'http://localhost:8080')
     .split(',')
-    .map(function (origen) { return origen.trim(); })
+    .map(function (origen) { return origen.trim().toLowerCase(); })
     .filter(Boolean);
 }
 
@@ -25,7 +25,7 @@ function configurarCors() {
   const permitidos = obtenerOrigenesPermitidos();
   return cors({
     origin: function (origen, callback) {
-      if (!origen || permitidos.indexOf(origen) !== -1) return callback(null, true);
+      if (!origen || permitidos.indexOf(origen.toLowerCase()) !== -1) return callback(null, true);
       return callback(new HttpError(403, 'CORS_ORIGEN_NO_PERMITIDO', 'El origen no está autorizado para consumir la API.'));
     },
     methods: ['GET', 'POST', 'OPTIONS'],
