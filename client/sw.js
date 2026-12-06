@@ -18,6 +18,8 @@ const APP_SHELL = [
   './icons/icon-512.png',
   './js/config.js',
   './js/helpers/db-helper.js',
+  './js/helpers/sync-helper.js',
+  './js/helpers/camera-helper.js',
   './js/helpers/geo-helper.js',
   './js/services/outbox-service.js',
   './js/ui/ui-helpers.js',
