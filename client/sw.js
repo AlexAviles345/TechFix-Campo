@@ -19,6 +19,7 @@ const APP_SHELL = [
   './js/config.js',
   './js/helpers/db-helper.js',
   './js/helpers/sync-helper.js',
+  './js/helpers/camera-helper.js',
   './js/services/outbox-service.js',
   './js/ui/ui-helpers.js',
   './js/ui/router.js',
