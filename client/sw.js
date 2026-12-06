@@ -2,7 +2,7 @@
 
 importScripts('./js/config.js', './js/helpers/db-helper.js', './js/helpers/sync-helper.js');
 
-const VERSION = 'v10';
+const VERSION = 'v11';
 const CACHE_SHELL = 'techfix-shell-' + VERSION;
 const CACHE_DATOS = 'techfix-datos-v1';
 const CACHE_HISTORIAL = 'techfix-historial-v1';
@@ -25,6 +25,8 @@ const APP_SHELL = [
   './js/services/outbox-service.js',
   './js/ui/ui-helpers.js',
   './js/ui/router.js',
+  './js/ui/paso-evidencia.js',
+  './js/ui/paso-ubicacion.js',
   './js/ui/vista-bandeja.js',
   './js/app.js'
 ];
