@@ -212,7 +212,7 @@ const DBHelper = (function () {
     return obtenerPorIndice(CONFIG.STORES.BITACORA, 'por_numeroSerie', numeroSerie)
       .then(function (movimientos) {
         return movimientos.filter(function (movimiento) {
-          return movimiento.estatusNuevo === 'entregado';
+          return movimiento.estatusNuevo === 'entregado' && movimiento.estatusSync !== 'rechazado';
         });
       });
   }
