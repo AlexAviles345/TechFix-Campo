@@ -2,7 +2,10 @@ const OutboxService = (function () {
   'use strict';
 
   function registrarOrden(orden) {
-    return SyncHelper.enviarOrden(orden)
+    return Promise.resolve()
+      .then(function () {
+        return SyncHelper.enviarOrden(orden);
+      })
       .then(function () {
         return { estatusSync: 'sincronizado', motivo: null };
       })
