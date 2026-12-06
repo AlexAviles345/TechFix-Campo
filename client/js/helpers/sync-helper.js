@@ -53,8 +53,22 @@ const SyncHelper = (function () {
       });
   }
 
+  // La API exige que una orden nueva llegue en 'recibido'. Si offline ya se
+  // avanzó de estatus, registrarMovimiento() cambió la copia local; aquí se manda
+  // la orden tal como se recibió y sus movimientos la llevan al estatus actual.
+  // Solo se restauran los campos que cambian por movimientos (RN-07).
+  function ordenComoSeRecibio(orden) {
+    const centavosSaldo = Math.round(orden.costoTotal * 100) - Math.round(orden.anticipoPagado * 100);
+    return Object.assign({}, orden, {
+      estatusReparacion: 'recibido',
+      saldoPendiente: centavosSaldo / 100,
+      pruebaFuncional: null,
+      fechaEntrega: null
+    });
+  }
+
   function enviarOrden(orden) {
-    return enviar('/ordenes', orden);
+    return enviar('/ordenes', ordenComoSeRecibio(orden));
   }
 
   function enviarMovimiento(movimiento) {
