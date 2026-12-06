@@ -1,5 +1,11 @@
 # Matriz de pruebas
 
+## Pruebas automáticas de catálogos (T1.4)
+
+Desde `server/`, ejecutar `npm run test:pwa` para catálogos y `npm test` para el contrato HTTP. `test/pwa.catalogos.test.js` usa el ejecutor nativo de Node y carga los módulos reales de `../client/` en un contexto aislado, sin dependencias adicionales en la PWA. Se ejecuta desde el repositorio completo; las pruebas HTTP de Jenkins siguen siendo independientes de `client/`. Comprueba los límites de TTL, renovación y timestamp, fallback vencido, respuesta 503 sin copia, cuota agotada, enrutamiento, errores de API e hidratación sin modificar el Outbox. Estas pruebas usan dobles de Cache API e IndexedDB; las pruebas de navegador de abajo siguen siendo necesarias.
+
+Para verificar en DevTools: abrir la PWA con red, esperar al SW activo y ejecutar `ApiClient.hidratarCatalogosLocales().then(console.log).catch(console.error)`. Revisar `techfix-datos-v1` (catálogo, clientes y técnicos, con `x-sw-timestamp`) e IndexedDB (`catalogo_servicios`, `clientes_frecuentes` y entregas en `bitacora_taller`). Activar Offline y consultar `ApiClient.obtenerCatalogoServicios()`; debe recuperar la copia, y una recarga debe conservar los registros locales. El aviso de actualización incompleta estando offline es posible mientras el historial no tenga la caché de T1.5.
+
 ## Matriz de pruebas por regla de negocio
 
 Responsable de ejecutarla: Integrante 4 (T4.7). Cada fila se prueba **offline** salvo que diga lo contrario. Marca ✅/❌ y la fecha.

@@ -2,6 +2,10 @@
 
 Diseño de `client/sw.js`. Dueño: Integrante 1 (el bloque `sync` es del Integrante 3). Los contenedores también se describen en [modelo-de-datos › Cache API](./modelo-de-datos.md#cache-api).
 
+T1.4 implementa el App Shell y la caché TTL de catálogos. El historial y el detalle se consultan mediante `ApiClient`, pero su estrategia Network First con FIFO corresponde a T1.5 y sigue pendiente.
+
+`ApiClient.hidratarCatalogosLocales()` se ejecuta al abrir la app sin bloquear las vistas. En la primera visita se repite al recibir `controllerchange`, porque las consultas anteriores a `clients.claim()` aún no pasan por el SW. El catálogo se reemplaza en una transacción; los clientes se actualizan por llave para conservar clientes nuevos locales. Las entregas de los últimos 30 días se copian a la bitácora para RN-04 (hasta 100 por consulta, límite actual de la API). Se conserva lo local si falla la red.
+
 ## Contenedores de Cache API
 
 | Contenedor | Contenido | Estrategia | Límite |
