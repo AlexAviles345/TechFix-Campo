@@ -104,15 +104,18 @@ const CameraHelper = (function () {
         return;
       }
 
-      const escala = Math.min(1, CONFIG.REGLAS.FOTO_ANCHO_MAX / video.videoWidth);
-      const canvas = document.createElement('canvas');   // nunca se agrega a la página
-      canvas.width = Math.round(video.videoWidth * escala);
-      canvas.height = Math.round(video.videoHeight * escala);
-      canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
-      const dataURL = canvas.toDataURL('image/jpeg', CONFIG.REGLAS.FOTO_CALIDAD);
-
-      detenerCamara(video);   // apagar el sensor inmediatamente (P-05)
-      resolve(dataURL);
+      try {
+        const escala = Math.min(1, CONFIG.REGLAS.FOTO_ANCHO_MAX / video.videoWidth);
+        const canvas = document.createElement('canvas');   // nunca se agrega a la página
+        canvas.width = Math.round(video.videoWidth * escala);
+        canvas.height = Math.round(video.videoHeight * escala);
+        canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
+        resolve(canvas.toDataURL('image/jpeg', CONFIG.REGLAS.FOTO_CALIDAD));
+      } catch (error) {
+        reject(new Error('No se pudo procesar la foto. Intenta de nuevo.'));
+      } finally {
+        detenerCamara(video);   // apagar el sensor siempre, aunque falle el canvas (P-05)
+      }
     });
   }
 
