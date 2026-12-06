@@ -96,6 +96,9 @@
     Router.iniciar();
     configurarInstalacion();
     window.addEventListener('load', registrarServiceWorker);
+    if (typeof SyncCliente !== 'undefined') {
+      SyncCliente.iniciar({ alSincronizar: function () { if (typeof VistaBandeja !== 'undefined') VistaBandeja.refrescar(); } });
+    }
   }
 
   if (document.readyState === 'loading') {
