@@ -14,33 +14,33 @@ const SyncCliente = (function () {
     return 'serviceWorker' in navigator && 'SyncManager' in window;
   }
 
-  // navigator.serviceWorker.ready no se resuelve nunca si el SW no se registró;
-  // sin este límite, registrarOrden() se quedaría esperando para siempre.
-  function esperarServiceWorker() {
-    return Promise.race([
-      navigator.serviceWorker.ready,
-      new Promise(function (resolve, reject) {
-        setTimeout(function () {
-          reject(new Error('El Service Worker no está listo.'));
-        }, ESPERA_SW_MS);
-      })
-    ]);
+  function vencerPlazo() {
+    return new Promise(function (resolve) {
+      setTimeout(function () { resolve(false); }, ESPERA_SW_MS);
+    });
   }
 
   // Nunca rechaza: un fallo al registrar el sync no significa que la orden
   // no se guardó, y no debe hacerle creer eso al técnico.
+  //
+  // El registro del sync espera a navigator.serviceWorker.ready todo lo que haga
+  // falta y ocurre una sola vez. El plazo solo limita cuánto espera quien llama:
+  // si el SW tarda (o no se registró nunca), se responde false a los 3 s para
+  // que registrarOrden() no se quede colgada, y el registro sigue en curso.
   function programarSincronizacion() {
     if (!soportaBackgroundSync()) return Promise.resolve(false);
 
-    return esperarServiceWorker()
-      .then(function (registro) {
-        return registro.sync.register(CONFIG.SYNC_TAG);
+    const registro = navigator.serviceWorker.ready
+      .then(function (reg) {
+        return reg.sync.register(CONFIG.SYNC_TAG);
       })
       .then(function () { return true; })
       .catch(function (error) {
         console.warn('SyncCliente: no se pudo registrar el sync.', error);
         return false;
       });
+
+    return Promise.race([registro, vencerPlazo()]);
   }
 
   function plural(cantidad, singular, varios) {
