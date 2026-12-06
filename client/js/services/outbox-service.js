@@ -36,16 +36,34 @@ const OutboxService = (function () {
   }
 
   function registrarCambioEstatus(movimiento) {
-    return DBHelper.obtener(CONFIG.STORES.ORDENES, movimiento.folioOrden)
+    const { ORDENES, BITACORA } = CONFIG.STORES;
+    const { folioOrden } = movimiento;
+    const pendiente = { estatusSync: 'pendiente', motivo: null };
+
+    return DBHelper.obtener(ORDENES, folioOrden)
       .then(function (orden) {
-        if (!orden) throw new Error('No existe la orden ' + movimiento.folioOrden);
-        if (orden.estatusSync === 'pendiente' || typeof SyncHelper === 'undefined') {
-          return { estatusSync: 'pendiente', motivo: null };
+        if (!orden) throw new Error('No existe la orden ' + folioOrden);
+        if (orden.estatusSync === 'rechazado') {
+          const detalle = orden.motivoRechazo ? ' (' + String(orden.motivoRechazo).replace(/\.+$/, '') + ')' : '';
+          return {
+            estatusSync: 'rechazado',
+            motivo: 'No se envió: la orden ' + folioOrden + ' fue rechazada' + detalle + '.'
+          };
         }
-        return intentarEnvio(function () { return SyncHelper.enviarMovimiento(movimiento); });
+        if (orden.estatusSync === 'pendiente') return pendiente;
+
+        return DBHelper.obtenerPorIndice(BITACORA, 'por_folio', folioOrden)
+          .then(function (movimientos) {
+            const hayPendientes = movimientos.some(function (anterior) {
+              return anterior.estatusSync === 'pendiente';
+            });
+            if (hayPendientes) return pendiente;
+            return intentarEnvio(function () { return SyncHelper.enviarMovimiento(movimiento); });
+          });
       })
       .then(function (resultado) {
         aplicarResultado(movimiento, resultado);
+        if (resultado.estatusSync === 'rechazado') return DBHelper.guardar(BITACORA, movimiento);
         return DBHelper.registrarMovimiento(movimiento);
       })
       .then(function (idMovimiento) {
