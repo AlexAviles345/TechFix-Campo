@@ -88,9 +88,9 @@ const GeoHelper = (function () {
       return { precisionValida: precisionValida, distanciaMetros: null, alerta: null };
     }
 
-    const distanciaMetros = Math.round(
-      calcularDistanciaMetros(lectura.latitud, lectura.longitud, latitud, longitud)
-    );
+    // Se compara la distancia exacta: redondear antes haría que 200.4 m
+    // contara como 200 y no generara alerta. Se redondea solo al mostrarla.
+    const distanciaMetros = calcularDistanciaMetros(lectura.latitud, lectura.longitud, latitud, longitud);
     const alerta = precisionValida && distanciaMetros > CONFIG.REGLAS.GEO_DISTANCIA_MAX_M
       ? 'ubicacion_discrepante'
       : null;
