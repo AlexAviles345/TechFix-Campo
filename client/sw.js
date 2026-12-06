@@ -2,10 +2,11 @@
 
 importScripts('./js/config.js', './js/helpers/db-helper.js', './js/helpers/sync-helper.js');
 
-const VERSION = 'v15';
+const VERSION = 'v16';
 const CACHE_SHELL = 'techfix-shell-' + VERSION;
 const CACHE_DATOS = 'techfix-datos-v1';
 const CACHE_HISTORIAL = 'techfix-historial-v1';
+let escrituraHistorial = Promise.resolve();
 
 const APP_SHELL = [
   './',
@@ -107,6 +108,50 @@ function cacheFirstConTTL(request, ttlMs) {
   });
 }
 
+function limpiarFIFO(nombre, maximo) {
+  return caches.open(nombre).then(function (cache) {
+    return cache.keys().then(function (llaves) {
+      if (llaves.length <= maximo) return;
+      return cache.delete(llaves[0]).then(function () {
+        return limpiarFIFO(nombre, maximo);
+      });
+    });
+  });
+}
+
+function guardarHistorial(request, respuesta) {
+  // Las consultas salen a la red en paralelo, pero guardar y expulsar deben
+  // ir juntos: dos limpiezas simultáneas podrían borrar la misma entrada.
+  const escritura = escrituraHistorial.then(function () {
+    return caches.open(CACHE_HISTORIAL).then(function (cache) {
+      return cache.put(request, respuesta.clone());
+    }).then(function () {
+      return limpiarFIFO(CACHE_HISTORIAL, CONFIG.HISTORIAL_LIMITE_FIFO);
+    });
+  });
+  escrituraHistorial = escritura.catch(function () { return undefined; });
+  return escritura;
+}
+
+function networkFirstFIFO(request) {
+  return fetch(request).then(function (red) {
+    // Un 404/4xx/5xx conserva su estado real; no se guarda como historial
+    // ni se oculta mostrando una orden vieja en su lugar.
+    if (!red.ok) return red;
+    return estampar(red.clone()).then(function (estampada) {
+      return guardarHistorial(request, estampada)
+        .catch(function (error) { console.warn('[TechFix] No se pudo guardar el historial.', error.message); })
+        .then(function () { return estampada; });
+    }).catch(function () { return red; });
+  }, function () {
+    return caches.open(CACHE_HISTORIAL).then(function (cache) {
+      return cache.match(request);
+    }).then(function (guardada) {
+      return guardada || respuestaSinConexion(request);
+    }).catch(function () { return respuestaSinConexion(request); });
+  });
+}
+
 self.addEventListener('fetch', function (evento) {
   const request = evento.request;
   const url = new URL(request.url);
@@ -125,8 +170,10 @@ self.addEventListener('fetch', function (evento) {
     };
     if (Object.prototype.hasOwnProperty.call(ttl, ruta)) {
       evento.respondWith(cacheFirstConTTL(request, ttl[ruta]));
+    } else if (ruta === '/ordenes' || /^\/ordenes\/[^/]+$/.test(ruta)) {
+      evento.respondWith(networkFirstFIFO(request));
     }
-    // El historial sigue en red hasta T1.5; nunca se guarda en el App Shell.
+    // Sólo se interceptan catálogos, listas de órdenes y detalles de orden.
     return;
   }
   if (url.origin !== self.location.origin) return;
