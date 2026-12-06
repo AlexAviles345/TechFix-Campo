@@ -2,7 +2,7 @@
 
 importScripts('./js/config.js');
 
-const VERSION = 'v2';
+const VERSION = 'v3';
 const CACHE_SHELL = 'techfix-shell-' + VERSION;
 const CACHE_DATOS = 'techfix-datos-v1';
 const CACHE_HISTORIAL = 'techfix-historial-v1';
