@@ -1,6 +1,6 @@
 server {
     listen 80;
-    server_name <subdominio>.duckdns.org;
+    server_name techfix-campo.duckdns.org;
 
     location /.well-known/acme-challenge/ {
         root /var/www/certbot;
@@ -13,10 +13,10 @@ server {
 
 server {
     listen 443 ssl;
-    server_name <subdominio>.duckdns.org;
+    server_name techfix-campo.duckdns.org;
 
-    ssl_certificate /etc/letsencrypt/live/<subdominio>.duckdns.org/fullchain.pem;
-    ssl_certificate_key /etc/letsencrypt/live/<subdominio>.duckdns.org/privkey.pem;
+    ssl_certificate /etc/letsencrypt/live/techfix-campo.duckdns.org/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/techfix-campo.duckdns.org/privkey.pem;
 
     client_max_body_size 5m;
 

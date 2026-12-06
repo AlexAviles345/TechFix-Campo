@@ -1,13 +1,22 @@
 # Integrantes: responsabilidades y dependencias
 
-| Integrante | Frente (según la actividad) | Documento | Revisa los PRs de |
-|---|---|---|---|
-| **1** | Arquitectura base, Cache API e instalabilidad | [integrante-1-app-shell-y-cache](./integrante-1-app-shell-y-cache.md) | Integrante 4 |
-| **2** | Motor de persistencia (IndexedDB + Outbox multi-store) | [integrante-2-persistencia-y-outbox](./integrante-2-persistencia-y-outbox.md) | Integrante 3 |
-| **3** | Sincronización en segundo plano y módulos de hardware | [integrante-3-sync-y-hardware](./integrante-3-sync-y-hardware.md) | Integrante 2 |
-| **4** | Lógica de negocio, cotizador y panel de taller | [integrante-4-negocio-y-taller](./integrante-4-negocio-y-taller.md) | Integrante 1 |
+| Integrante | Usuario de GitHub | Frente (según la actividad) | Documento | Revisa los PRs de |
+|---|---|---|---|---|
+| **1** | [`@AlexAviles345`](https://github.com/AlexAviles345) | Arquitectura base, Cache API e instalabilidad | [integrante-1-app-shell-y-cache](./integrante-1-app-shell-y-cache.md) | Integrante 4 |
+| **2** | [`@gust2050308`](https://github.com/gust2050308) | Motor de persistencia (IndexedDB + Outbox multi-store) | [integrante-2-persistencia-y-outbox](./integrante-2-persistencia-y-outbox.md) | Integrante 3 |
+| **3** | [`@TomyCodigoInsanoRamirez`](https://github.com/TomyCodigoInsanoRamirez) | Sincronización en segundo plano y módulos de hardware | [integrante-3-sync-y-hardware](./integrante-3-sync-y-hardware.md) | Integrante 2 |
+| **4** | [`@MijangosDev`](https://github.com/MijangosDev) | Lógica de negocio, cotizador y panel de taller | [integrante-4-negocio-y-taller](./integrante-4-negocio-y-taller.md) | Integrante 1 |
 
-La API **no** pertenece a ningún integrante: la desarrolla el administrador del repositorio ([arquitectura-servidor](../03-api/arquitectura-servidor.md)). Los integrantes solo consumen su contrato.
+La API **no** pertenece a ningún integrante: la desarrolla el administrador del repositorio, [`@AlexAviles345`](https://github.com/AlexAviles345) ([arquitectura-servidor](../03-api/arquitectura-servidor.md)). Los integrantes solo consumen su contrato.
+
+## Seguimiento en GitHub
+
+- Existe un Issue por cada tarea identificada en el [plan de trabajo](../04-proceso/plan-de-trabajo.md): `T0.x`, `T1.x`, `T2.x`, `T3.x`, `T4.x` y `A1`–`A4`.
+- Los milestones representan entregables, no integrantes: **M1 · Shell instalable**, **M2 · Recepción offline**, **M3 · Taller y métricas** y **Entrega · v1.0.0**.
+- Cada Issue se asigna al usuario de la tabla anterior. `T0.1` y la integración final se asignan a los cuatro; las tareas `T0.3/A0` y `A1`–`A4` se asignan al administrador.
+- Las relaciones **Blocked by / Blocking** siguen únicamente la columna "Depende de" y las flechas del plan. Una tarea bloqueada no pasa a desarrollo hasta cerrar sus dependencias, salvo los *stubs* locales que el plan autoriza expresamente.
+- El flujo de estado es **Por hacer → En curso → En revisión → Hecho**. Un PR incluye `Closes #<issue>` y la tarea solo se considera terminada cuando cumple la definición indicada abajo.
+- Las etiquetas de responsable son `integrante-1`, `integrante-2`, `integrante-3`, `integrante-4` y `api`; las de fase son `fase-0` a `fase-4`.
 
 ## Quién depende de quién
 

@@ -81,6 +81,7 @@ La PWA vive en HTTPS, así que la API también debe tener HTTPS para evitar *mix
 | API | Contenedor `techfix-api`, construido desde `server/Dockerfile`. |
 | Base de datos | Contenedor oficial `mysql:8.4`, accesible sólo mediante `techfix-internal`. |
 | Red privada | Red bridge `techfix-internal` con `internal: true`, creada automáticamente por Compose. |
+| Publicación de la API | La API también se conecta a la red bridge `techfix-public` para publicar el puerto 3000 en el host. MySQL sólo pertenece a `techfix-internal`. |
 | Datos | Volumen externo `techfix-mysql-datos` montado en `/var/lib/mysql`. |
 | Arranque | La API espera el healthcheck de MySQL antes de iniciar. |
 | CI/CD | Jenkins sobre `main`, usando `server/Jenkinsfile` y el Secret file `techfix-api-env`. |
