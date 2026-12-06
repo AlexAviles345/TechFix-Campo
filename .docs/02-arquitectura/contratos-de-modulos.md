@@ -130,9 +130,9 @@ Cotizador.calcular(serviciosSeleccionados, { esGarantia })
   //     requiereAnticipo, anticipoMinimo }
 Cotizador.validarAnticipo(cotizacion, anticipoPagado) // → { valido, mensaje, saldoPendiente }
 
-ReglasNegocio.validarEvidencia(fotos)                          // RN-01
+ReglasNegocio.validarEvidencia(fotos)                          // RN-01 → { valida, mensaje }
 ReglasNegocio.determinarGarantia(entregasPrevias, ahoraMs)     // RN-04 → { esGarantia, folioOrigen }
-ReglasNegocio.validarUbicacion(tipoRecepcion, geolocalizacion) // RN-03 (nota obligatoria si discrepa)
+ReglasNegocio.validarUbicacion(tipoRecepcion, geolocalizacion) // RN-03 → { valida, mensaje }; nota obligatoria si discrepa
 ReglasNegocio.validarOrdenCompleta(orden)                      // → { valida, errores: [] }
 ReglasNegocio.esRecepcionEditable(orden)                       // RN-07
 
