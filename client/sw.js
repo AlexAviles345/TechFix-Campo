@@ -2,7 +2,7 @@
 
 importScripts('./js/config.js');
 
-const VERSION = 'v2';
+const VERSION = 'v6';
 const CACHE_SHELL = 'techfix-shell-' + VERSION;
 const CACHE_DATOS = 'techfix-datos-v1';
 const CACHE_HISTORIAL = 'techfix-historial-v1';
@@ -17,9 +17,12 @@ const APP_SHELL = [
   './icons/icon-192.png',
   './icons/icon-512.png',
   './js/config.js',
+  './js/helpers/db-helper.js',
   './js/helpers/camera-helper.js',
+  './js/services/outbox-service.js',
   './js/ui/ui-helpers.js',
   './js/ui/router.js',
+  './js/ui/vista-bandeja.js',
   './js/app.js'
 ];
 
