@@ -2,7 +2,7 @@
 
 importScripts('./js/config.js', './js/helpers/db-helper.js', './js/helpers/sync-helper.js');
 
-const VERSION = 'v9';
+const VERSION = 'v10';
 const CACHE_SHELL = 'techfix-shell-' + VERSION;
 const CACHE_DATOS = 'techfix-datos-v1';
 const CACHE_HISTORIAL = 'techfix-historial-v1';
