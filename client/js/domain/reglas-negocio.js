@@ -94,6 +94,16 @@ const ReglasNegocio = (function () {
       return { valida: false, mensaje: 'La lectura de GPS no es válida. Vuelve a intentarlo o captura la dirección a mano.' };
     }
 
+    // D-02: con precisión peor que GEO_PRECISION_MAX_M la lectura no sirve para
+    // comparar distancias. Se revisa aquí aunque la vista ya la haya filtrado.
+    if (geo.precisionMetros > CONFIG.REGLAS.GEO_PRECISION_MAX_M) {
+      return {
+        valida: false,
+        mensaje: 'La lectura de GPS es imprecisa (±' + Math.round(geo.precisionMetros) + ' m; máximo ' +
+          CONFIG.REGLAS.GEO_PRECISION_MAX_M + ' m). Vuelve a intentarlo o captura la dirección a mano.'
+      };
+    }
+
     return { valida: true, mensaje: '' };
   }
 
