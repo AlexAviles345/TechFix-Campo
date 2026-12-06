@@ -663,6 +663,9 @@ curl -i -X OPTIONS https://<subdominio>.duckdns.org/api/v1/ordenes \
 
 ### D9 · Conectar la PWA
 
+URL productiva del proyecto: `https://techfix-campo.duckdns.org/api/v1`.
+El origen de la PWA es `https://alexaviles345.github.io`; se recomienda escribirlo así, en minúsculas, en `CORS_ORIGINS`. La API compara los orígenes sin distinguir mayúsculas, conservando la validación del esquema, host y puerto.
+
 La URL de la API queda **escrita en `client/js/config.js`**. GitHub Pages solo sirve archivos estáticos: no hay variables de entorno en tiempo de ejecución. Esto lo implementa el Integrante 1 en T0.2 ([integrante-1-app-shell-y-cache](../05-integrantes/integrante-1-app-shell-y-cache.md)); el administrador solo le comunica el subdominio:
 
 ```javascript
