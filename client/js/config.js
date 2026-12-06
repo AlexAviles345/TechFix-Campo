@@ -6,7 +6,7 @@ const CONFIG = (function () {
   return {
     API_BASE_URL: esLocal
       ? 'http://localhost:3000/api/v1'
-      : 'https://<subdominio>.duckdns.org/api/v1',
+      : 'https://techfix-campo.duckdns.org/api/v1',
     DB_NAME: 'techfix-campo-db',
     DB_VERSION: 1,
     STORES: {
