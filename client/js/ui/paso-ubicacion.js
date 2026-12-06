@@ -74,12 +74,18 @@ const PasoUbicacion = (function () {
     };
   }
 
+  // El Plan B manual está disponible en todo momento (T3.5): mostrarPlanB incrementa
+  // generacion, así que una lectura de GPS que llegue después se descarta.
+  function botonManual() {
+    return boton('Capturar dirección a mano', function () { mostrarPlanB(''); }, true);
+  }
+
   function mostrarInicio() {
     alCambiar(null);
     mostrar([
       elemento('p', '', 'Registra dónde se atendió al cliente para comprobar la visita a domicilio.'),
       boton('Registrar ubicación de la visita', consultarPermiso),
-      boton('Capturar dirección a mano', function () { mostrarPlanB(''); }, true)
+      botonManual()
     ]);
   }
 
@@ -111,7 +117,8 @@ const PasoUbicacion = (function () {
   function leerUbicacion() {
     const actual = ++generacion;
     alCambiar(null);
-    mostrar([elemento('p', '', 'Obteniendo ubicación…')]);
+    // Si el GPS tarda, el técnico puede pasar al Plan B sin esperar la lectura.
+    mostrar([elemento('p', '', 'Obteniendo ubicación…'), botonManual()]);
 
     return GeoHelper.obtenerUbicacionActual()
       .then(function (lectura) {
@@ -168,7 +175,7 @@ const PasoUbicacion = (function () {
       );
     }
 
-    nodos.push(boton('Volver a registrar', leerUbicacion, true));
+    nodos.push(boton('Volver a registrar', leerUbicacion, true), botonManual());
     mostrar(nodos);
     alCambiar(geoGps(lectura, evaluacion, ''));
   }
