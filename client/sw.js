@@ -27,6 +27,8 @@ const APP_SHELL = [
   './js/domain/cotizador.js',
   './js/ui/ui-helpers.js',
   './js/ui/router.js',
+  './js/ui/paso-evidencia.js',
+  './js/ui/paso-ubicacion.js',
   './js/ui/vista-bandeja.js',
   './js/app.js'
 ];
