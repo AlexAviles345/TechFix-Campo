@@ -7,6 +7,7 @@ const SyncCliente = (function () {
   // Nunca se usan los dos a la vez: eso enviaría cada orden dos veces.
 
   const ESPERA_SW_MS = 3000;
+  const ORIGEN = { SW: 'sw', FALLBACK: 'fallback' };   // quién sincronizó: define si hay reintento automático
   let iniciado = false;
   let alSincronizar = function () {};
 
@@ -76,18 +77,25 @@ const SyncCliente = (function () {
     return enumerar(o, m) + (esSingular(o, m) ? ' fue ' : ' fueron ') + participio + ': revisa la bandeja.';
   }
 
-  function frasePendientes(pendientes) {
+  // Solo el SW tiene reintento automático (el navegador reprograma el evento sync).
+  // Sin Background Sync nada programa otro intento: se reintenta con el evento
+  // 'online' o al reabrir la app, y el aviso no debe prometer más que eso.
+  function frasePendientes(pendientes, origen) {
     if (!(pendientes > 0)) return '';
-    return (pendientes === 1 ? 'Queda ' : 'Quedan ') +
-      plural(pendientes, 'registro pendiente', 'registros pendientes') + '. Se reintentará automáticamente.';
+    const varios = pendientes !== 1;
+    const cuando = origen === ORIGEN.SW
+      ? 'Se reintentará automáticamente.'
+      : (varios ? 'Se volverán' : 'Se volverá') + ' a intentar al reabrir la app o cuando se recupere la conexión.';
+    return (varios ? 'Quedan ' : 'Queda ') +
+      plural(pendientes, 'registro pendiente', 'registros pendientes') + '. ' + cuando;
   }
 
   // Un solo toast en lenguaje claro con el resumen completo, p. ej.:
   // "Se sincronizaron 2 órdenes y 1 cambio de estatus. 1 orden fue rechazada: revisa la bandeja."
   // Devuelve null si no hay nada que contar.
-  function describirResumen(resumen) {
+  function describirResumen(resumen, origen) {
     if (!resumen) return null;
-    const frases = [fraseSincronizados(resumen), fraseRechazados(resumen), frasePendientes(resumen.pendientes)]
+    const frases = [fraseSincronizados(resumen), fraseRechazados(resumen), frasePendientes(resumen.pendientes, origen)]
       .filter(Boolean);
     if (frases.length === 0) return null;
 
@@ -104,8 +112,8 @@ const SyncCliente = (function () {
 
   // Termina un intento de sincronización (completo o parcial): un toast y, si algo
   // cambió de estado, se refresca la pantalla (la bandeja muestra los rechazos).
-  function informar(resumen) {
-    const aviso = describirResumen(resumen);
+  function informar(resumen, origen) {
+    const aviso = describirResumen(resumen, origen);
     if (aviso) UI.toast(aviso.mensaje, aviso.tipo);
     if (huboCambios(resumen)) alSincronizar(resumen);
   }
@@ -113,12 +121,12 @@ const SyncCliente = (function () {
   function alRecibirMensaje(evento) {
     const mensaje = evento.data || {};
     if (mensaje.tipo === CONFIG.MENSAJES_SW.SYNC_COMPLETADO) {
-      informar(mensaje.datos);
+      informar(mensaje.datos, ORIGEN.SW);
     } else if (mensaje.tipo === CONFIG.MENSAJES_SW.SYNC_FALLIDO) {
       // Un intento fallido pudo sincronizar una parte: el resumen trae lo hecho y lo pendiente.
       const datos = mensaje.datos || {};
       if (datos.resumen) {
-        informar(datos.resumen);
+        informar(datos.resumen, ORIGEN.SW);
       } else {
         UI.toast('No se pudo sincronizar. Se reintentará automáticamente.', 'aviso');
       }
@@ -128,10 +136,10 @@ const SyncCliente = (function () {
   // Degradación elegante para navegadores sin Background Sync.
   function sincronizarSinBackgroundSync() {
     return SyncHelper.sincronizarOutbox()
-      .then(informar)
+      .then(function (resumen) { informar(resumen, ORIGEN.FALLBACK); })
       .catch(function (error) {
         if (error && error.resumen) {
-          informar(error.resumen);   // pudo sincronizar una parte; el resto espera
+          informar(error.resumen, ORIGEN.FALLBACK);   // pudo sincronizar una parte; el resto espera
         } else {
           console.warn('SyncCliente: no se pudo sincronizar.', error);
         }
