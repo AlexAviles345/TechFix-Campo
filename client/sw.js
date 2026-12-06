@@ -2,7 +2,7 @@
 
 importScripts('./js/config.js');
 
-const VERSION = 'v7';
+const VERSION = 'v8';
 const CACHE_SHELL = 'techfix-shell-' + VERSION;
 const CACHE_DATOS = 'techfix-datos-v1';
 const CACHE_HISTORIAL = 'techfix-historial-v1';
@@ -20,6 +20,7 @@ const APP_SHELL = [
   './js/helpers/db-helper.js',
   './js/helpers/sync-helper.js',
   './js/helpers/camera-helper.js',
+  './js/helpers/geo-helper.js',
   './js/services/outbox-service.js',
   './js/ui/ui-helpers.js',
   './js/ui/router.js',
