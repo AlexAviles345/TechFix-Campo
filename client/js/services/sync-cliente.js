@@ -7,6 +7,7 @@ const SyncCliente = (function () {
   // Nunca se usan los dos a la vez: eso enviaría cada orden dos veces.
 
   const ESPERA_SW_MS = 3000;
+  const ORIGEN = { SW: 'sw', FALLBACK: 'fallback' };   // quién sincronizó: define si hay reintento automático
   let iniciado = false;
   let alSincronizar = function () {};
 
@@ -47,49 +48,98 @@ const SyncCliente = (function () {
     return cantidad + ' ' + (cantidad === 1 ? singular : varios);
   }
 
+  // "1 orden", "2 órdenes y 1 cambio de estatus"... (solo las partes con cantidad > 0).
+  function enumerar(ordenes, movimientos) {
+    const partes = [];
+    if (ordenes > 0) partes.push(plural(ordenes, 'orden', 'órdenes'));
+    if (movimientos > 0) partes.push(plural(movimientos, 'cambio de estatus', 'cambios de estatus'));
+    return partes.join(' y ');
+  }
+
+  // Concordancia: "Se sincronizó 1 orden" / "Se sincronizaron 2 órdenes y 1 cambio de estatus".
+  function esSingular(ordenes, movimientos) {
+    return ordenes + movimientos === 1;
+  }
+
+  function fraseSincronizados(resumen) {
+    const o = resumen.ordenesSincronizadas;
+    const m = resumen.movimientosSincronizados;
+    if (o + m === 0) return '';
+    return (esSingular(o, m) ? 'Se sincronizó ' : 'Se sincronizaron ') + enumerar(o, m) + '.';
+  }
+
+  function fraseRechazados(resumen) {
+    const o = resumen.ordenesRechazadas;
+    const m = resumen.movimientosRechazados;
+    if (o + m === 0) return '';
+    const femenino = m === 0;   // solo órdenes → "rechazada(s)"; si hay cambios de estatus, masculino
+    const participio = 'rechazad' + (femenino ? 'a' : 'o') + (esSingular(o, m) ? '' : 's');
+    return enumerar(o, m) + (esSingular(o, m) ? ' fue ' : ' fueron ') + participio + ': revisa la bandeja.';
+  }
+
+  // Solo el SW tiene reintento automático (el navegador reprograma el evento sync).
+  // Sin Background Sync nada programa otro intento: se reintenta con el evento
+  // 'online' o al reabrir la app, y el aviso no debe prometer más que eso.
+  function frasePendientes(pendientes, origen) {
+    if (!(pendientes > 0)) return '';
+    const varios = pendientes !== 1;
+    const cuando = origen === ORIGEN.SW
+      ? 'Se reintentará automáticamente.'
+      : (varios ? 'Se volverán' : 'Se volverá') + ' a intentar al reabrir la app o cuando se recupere la conexión.';
+    return (varios ? 'Quedan ' : 'Queda ') +
+      plural(pendientes, 'registro pendiente', 'registros pendientes') + '. ' + cuando;
+  }
+
+  // Un solo toast en lenguaje claro con el resumen completo, p. ej.:
+  // "Se sincronizaron 2 órdenes y 1 cambio de estatus. 1 orden fue rechazada: revisa la bandeja."
+  // Devuelve null si no hay nada que contar.
+  function describirResumen(resumen, origen) {
+    if (!resumen) return null;
+    const frases = [fraseSincronizados(resumen), fraseRechazados(resumen), frasePendientes(resumen.pendientes, origen)]
+      .filter(Boolean);
+    if (frases.length === 0) return null;
+
+    let tipo = 'exito';
+    if (resumen.pendientes > 0) tipo = 'aviso';
+    if (resumen.ordenesRechazadas + resumen.movimientosRechazados > 0) tipo = 'error';
+    return { mensaje: frases.join(' '), tipo: tipo };
+  }
+
   function huboCambios(resumen) {
-    return resumen && (resumen.ordenesSincronizadas + resumen.ordenesRechazadas +
+    return Boolean(resumen) && (resumen.ordenesSincronizadas + resumen.ordenesRechazadas +
       resumen.movimientosSincronizados + resumen.movimientosRechazados) > 0;
   }
 
-  function notificarResumen(resumen) {
-    if (!huboCambios(resumen)) return;
-
-    if (resumen.ordenesSincronizadas > 0) {
-      UI.toast(plural(resumen.ordenesSincronizadas, 'orden sincronizada', 'órdenes sincronizadas') + '.', 'exito');
-    }
-    if (resumen.ordenesRechazadas > 0) {
-      UI.toast(plural(resumen.ordenesRechazadas, 'orden fue rechazada', 'órdenes fueron rechazadas') +
-        ': revisa la bandeja.', 'error');
-    }
-    alSincronizar(resumen);
-  }
-
-  function avisarPendientes(datos) {
-    const pendientes = datos && datos.resumen ? datos.resumen.pendientes : 0;
-    UI.toast(pendientes > 0
-      ? 'Quedan ' + plural(pendientes, 'registro pendiente', 'registros pendientes') + '. Se reintentará automáticamente.'
-      : 'No se pudo sincronizar. Se reintentará automáticamente.', 'aviso');
+  // Termina un intento de sincronización (completo o parcial): un toast y, si algo
+  // cambió de estado, se refresca la pantalla (la bandeja muestra los rechazos).
+  function informar(resumen, origen) {
+    const aviso = describirResumen(resumen, origen);
+    if (aviso) UI.toast(aviso.mensaje, aviso.tipo);
+    if (huboCambios(resumen)) alSincronizar(resumen);
   }
 
   function alRecibirMensaje(evento) {
     const mensaje = evento.data || {};
     if (mensaje.tipo === CONFIG.MENSAJES_SW.SYNC_COMPLETADO) {
-      notificarResumen(mensaje.datos);
+      informar(mensaje.datos, ORIGEN.SW);
     } else if (mensaje.tipo === CONFIG.MENSAJES_SW.SYNC_FALLIDO) {
-      // Un intento fallido pudo sincronizar una parte: se informa y se refresca.
-      if (mensaje.datos && mensaje.datos.resumen) notificarResumen(mensaje.datos.resumen);
-      avisarPendientes(mensaje.datos);
+      // Un intento fallido pudo sincronizar una parte: el resumen trae lo hecho y lo pendiente.
+      const datos = mensaje.datos || {};
+      if (datos.resumen) {
+        informar(datos.resumen, ORIGEN.SW);
+      } else {
+        UI.toast('No se pudo sincronizar. Se reintentará automáticamente.', 'aviso');
+      }
     }
   }
 
   // Degradación elegante para navegadores sin Background Sync.
   function sincronizarSinBackgroundSync() {
     return SyncHelper.sincronizarOutbox()
-      .then(notificarResumen)
+      .then(function (resumen) { informar(resumen, ORIGEN.FALLBACK); })
       .catch(function (error) {
-        if (error.resumen) {
-          notificarResumen(error.resumen);   // pudo sincronizar una parte
+        if (error && error.resumen) {
+          informar(error.resumen, ORIGEN.FALLBACK);   // pudo sincronizar una parte; el resto espera
         } else {
           console.warn('SyncCliente: no se pudo sincronizar.', error);
         }

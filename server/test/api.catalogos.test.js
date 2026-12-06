@@ -9,7 +9,7 @@ let servidor;
 let baseUrl;
 
 nodeTest.before(function () {
-  process.env.CORS_ORIGINS = 'http://localhost:8080';
+  process.env.CORS_ORIGINS = 'http://localhost:8080,https://AlexAviles345.github.io';
   return repositoriosMemoria.inicializar()
     .then(function () {
       return new Promise(function (resolve) {
@@ -114,4 +114,39 @@ nodeTest.test('CORS acepta el origen local configurado', function () {
     .then(function (respuesta) {
       assert.equal(respuesta.headers.get('access-control-allow-origin'), 'http://localhost:8080');
     });
+});
+
+nodeTest.test('CORS acepta Pages normalizado aunque la configuración tenga mayúsculas', function () {
+  const origen = 'https://alexaviles345.github.io';
+  return fetch(baseUrl + '/api/v1/catalogo-servicios', { headers: { Origin: origen } })
+    .then(function (respuesta) {
+      assert.equal(respuesta.status, 200);
+      assert.equal(respuesta.headers.get('access-control-allow-origin'), origen);
+      return fetch(baseUrl + '/api/v1/ordenes', {
+        method: 'OPTIONS',
+        headers: {
+          Origin: origen,
+          'Access-Control-Request-Method': 'POST',
+          'Access-Control-Request-Headers': 'content-type'
+        }
+      });
+    })
+    .then(function (respuesta) {
+      assert.equal(respuesta.status, 204);
+      assert.equal(respuesta.headers.get('access-control-allow-origin'), origen);
+    });
+});
+
+nodeTest.test('CORS sigue rechazando otros hosts, esquemas y puertos', function () {
+  return Promise.all([
+    'https://otro.github.io',
+    'http://alexaviles345.github.io',
+    'https://alexaviles345.github.io:8443'
+  ].map(function (origen) {
+    return fetch(baseUrl + '/api/v1/salud', { headers: { Origin: origen } })
+      .then(function (respuesta) {
+        assert.equal(respuesta.status, 403);
+        assert.equal(respuesta.headers.get('access-control-allow-origin'), null);
+      });
+  }));
 });

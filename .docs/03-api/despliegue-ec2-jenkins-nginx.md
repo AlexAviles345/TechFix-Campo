@@ -160,6 +160,7 @@ services:
       - "${PORT}:${PORT}"
     networks:
       - techfix-internal
+      - techfix-public
     depends_on:
       mysql:
         condition: service_healthy
@@ -169,6 +170,9 @@ volumes:
     external: true
 
 networks:
+  techfix-public:
+    name: techfix-public
+    driver: bridge
   techfix-internal:
     name: techfix-internal
     driver: bridge
@@ -182,6 +186,7 @@ networks:
 | `ports: "${PORT}:${PORT}"` | Nginx llega al puerto **del host** con `host.docker.internal`. El puerto `3000` **no** se abre en el grupo de seguridad: solo Nginx lo usa. |
 | MySQL sin `ports` | `3306` sólo existe dentro de la red de Compose; no se abre en el host ni en el grupo de seguridad. |
 | `techfix-internal` | Compose crea una red bridge aislada (`internal: true`) para que sólo la API llegue a MySQL mediante el hostname `mysql`. |
+| `techfix-public` | Red bridge adicional de la API que permite publicar `${PORT}` en el host. MySQL permanece únicamente en `techfix-internal`. Conectar la API sólo a una red interna impide publicar el puerto y hace fallar la comprobación de salud desde Jenkins. |
 | `depends_on: service_healthy` | La API no arranca hasta que MySQL acepta conexiones. |
 | Volumen `external: true` | Compose no lo borra; tablas y órdenes sobreviven a `docker compose down`. |
 
@@ -658,6 +663,9 @@ curl -i -X OPTIONS https://<subdominio>.duckdns.org/api/v1/ordenes \
 
 ### D9 · Conectar la PWA
 
+URL productiva del proyecto: `https://techfix-campo.duckdns.org/api/v1`.
+El origen de la PWA es `https://alexaviles345.github.io`; se recomienda escribirlo así, en minúsculas, en `CORS_ORIGINS`. La API compara los orígenes sin distinguir mayúsculas, conservando la validación del esquema, host y puerto.
+
 La URL de la API queda **escrita en `client/js/config.js`**. GitHub Pages solo sirve archivos estáticos: no hay variables de entorno en tiempo de ejecución. Esto lo implementa el Integrante 1 en T0.2 ([integrante-1-app-shell-y-cache](../05-integrantes/integrante-1-app-shell-y-cache.md)); el administrador solo le comunica el subdominio:
 
 ```javascript
@@ -721,6 +729,7 @@ docker volume create techfix-mysql-datos
 
 | Síntoma | Causa | Solución |
 |---|---|---|
+| La API responde desde dentro de `techfix-api`, pero Jenkins no conecta a `localhost:3000`; `docker port techfix-api` no muestra nada | La API está conectada únicamente a una red con `internal: true`, sin publicación efectiva del puerto en el host. | Conectar la API también a `techfix-public` como indica el Compose y redesplegar desde Jenkins. Verificar `docker port techfix-api` y `curl -fsS http://localhost:3000/api/v1/salud`. |
 | La orden se queda `pendiente` para siempre y la consola dice *CORS* al enviar fotos | Nginx respondió `413` por el límite de 1 MB. Ese `413` sale sin cabeceras CORS, el navegador lo reporta como error de red y el cliente lo trata como "sin red". | `client_max_body_size 5m;` en el bloque `443`, y recargar Nginx. |
 | *Blocked: mixed content* en la consola de la PWA | `API_BASE_URL` empieza con `http://` | Usar `https://<subdominio>.duckdns.org/api/v1`. |
 | `No 'Access-Control-Allow-Origin' header` | `CORS_ORIGINS` no coincide exactamente con el origen. Errores típicos: incluir `/TechFix-Campo`, poner una barra final o usar `http`. | Corregir el Secret file y redesplegar. |
