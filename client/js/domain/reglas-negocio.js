@@ -119,6 +119,9 @@ const ReglasNegocio = (function () {
     if (!esTextoConContenido(cliente.nombreCompleto)) errores.push('Falta el nombre del cliente.');
     if (!esTextoConContenido(cliente.telefono)) errores.push('Falta el teléfono del cliente.');
     if (!esTextoConContenido(cliente.direccion)) errores.push('Falta la dirección del cliente.');
+    if (typeof cliente.clienteFrecuente !== 'boolean') {
+      errores.push('El cliente no indica si es frecuente o nuevo. Vuelve a elegirlo o capturarlo.');
+    }
   }
 
   function validarEquipo(equipo, errores) {
@@ -131,14 +134,32 @@ const ReglasNegocio = (function () {
     if (!esTextoConContenido(equipo.marca)) errores.push('Falta la marca del equipo.');
     if (!esTextoConContenido(equipo.modelo)) errores.push('Falta el modelo del equipo.');
     if (!esTextoConContenido(equipo.fallaReportada)) errores.push('Describe la falla reportada.');
+    if (!Array.isArray(equipo.accesoriosRecibidos)) errores.push('Indica los accesorios recibidos (o ninguno).');
     if (!esTextoConContenido(equipo.condicionEstetica)) errores.push('Describe la condición estética del equipo.');
 
     const evidencia = validarEvidencia(equipo.fotosEvidenciaBase64);
     if (!evidencia.valida) errores.push(evidencia.mensaje);
   }
 
+  function esImporteValido(valor) {
+    return esNumero(valor) && valor >= 0;
+  }
+
+  // Misma estructura que exige la API para cada elemento de serviciosCotizados.
+  function esServicioValido(servicio) {
+    return Boolean(servicio) && typeof servicio === 'object' &&
+      esTextoConContenido(servicio.codigoServicio) &&
+      esTextoConContenido(servicio.descripcion) &&
+      esImporteValido(servicio.costoManoObra) &&
+      esImporteValido(servicio.costoRefaccion) &&
+      esImporteValido(servicio.tiempoEstimadoHoras) &&
+      typeof servicio.aplicaGarantia === 'boolean';
+  }
+
   // RN-05: se recalcula la cotización con los precios guardados en la orden
   // (misma fórmula que Cotizador y la API) y se compara contra lo que trae.
+  // Los servicios se revisan antes de recalcular: uno inválido (null, precio
+  // negativo) se reporta como error y no interrumpe las demás validaciones.
   function validarCotizacion(orden, errores) {
     const servicios = orden.serviciosCotizados;
     if (!Array.isArray(servicios) || servicios.length === 0) {
@@ -146,14 +167,33 @@ const ReglasNegocio = (function () {
       return;
     }
 
-    if (orden.esGarantia && servicios.some(function (servicio) { return aCentavos(servicio.costoManoObra) !== 0; })) {
+    let hayServiciosInvalidos = false;
+    servicios.forEach(function (servicio, indice) {
+      if (esServicioValido(servicio)) return;
+      hayServiciosInvalidos = true;
+      const nombre = servicio && esTextoConContenido(servicio.codigoServicio)
+        ? servicio.codigoServicio
+        : 'número ' + (indice + 1);
+      errores.push('El servicio ' + nombre + ' tiene datos inválidos. Quítalo y agrégalo de nuevo desde el catálogo.');
+    });
+
+    const importesValidos = esImporteValido(orden.costoTotal) &&
+      esImporteValido(orden.anticipoPagado) &&
+      esImporteValido(orden.saldoPendiente);
+    if (!importesValidos) {
+      errores.push('El total, el anticipo y el saldo deben ser cantidades iguales o mayores a $0.00.');
+    }
+
+    if (hayServiciosInvalidos || !importesValidos) return;
+
+    if (orden.esGarantia === true && servicios.some(function (servicio) { return aCentavos(servicio.costoManoObra) !== 0; })) {
       errores.push('En un reingreso por garantía la mano de obra debe ser $0.00.');
       return;
     }
 
     const recalculada = Cotizador.calcular(servicios.map(function (servicio) {
       return { costoManoObra: servicio.costoManoObra, costoRefaccionBase: servicio.costoRefaccion };
-    }), { esGarantia: orden.esGarantia });
+    }), { esGarantia: orden.esGarantia === true });
 
     if (aCentavos(recalculada.costoTotal) !== aCentavos(orden.costoTotal)) {
       errores.push('El total no coincide con los servicios cotizados. Vuelve a generar la cotización.');
@@ -174,6 +214,15 @@ const ReglasNegocio = (function () {
     const errores = [];
     if (!orden || typeof orden !== 'object') {
       return { valida: false, errores: ['No hay datos de la orden.'] };
+    }
+
+    // Datos que arma Orden.crear(); si fallan, la orden se generó mal (no es error de captura).
+    const generadaCorrectamente = esTextoConContenido(orden.folioOrden) &&
+      typeof orden.esGarantia === 'boolean' &&
+      orden.estatusReparacion === 'recibido' &&
+      esNumero(orden.fechaRecepcion);
+    if (!generadaCorrectamente) {
+      errores.push('La orden no se generó correctamente. Cancela la recepción y vuelve a capturarla.');
     }
 
     validarCliente(orden, errores);
