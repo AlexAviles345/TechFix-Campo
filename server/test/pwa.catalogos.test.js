@@ -2,63 +2,7 @@
 
 const assert = require('node:assert/strict');
 const test = require('node:test');
-const fs = require('node:fs');
-const path = require('node:path');
-const vm = require('node:vm');
-
-const cliente = path.resolve(__dirname, '../../client');
-const AHORA = 1800000000000;
-const BASE_API = 'https://techfix-campo.duckdns.org/api/v1';
-
-function cargar(opciones) {
-  const ajustes = opciones || {};
-  const respuestas = new Map();
-  const eventos = {};
-  const llamadas = [];
-  const guardados = [];
-  const cache = {
-    match: function (request) {
-      const respuesta = respuestas.get(request.url);
-      return Promise.resolve(respuesta && respuesta.clone());
-    },
-    put: function (request, respuesta) {
-      if (ajustes.sinCuota) return Promise.reject(new Error('Cuota agotada.'));
-      respuestas.set(request.url, respuesta.clone());
-      return Promise.resolve();
-    }
-  };
-  const contexto = {
-    URL, URLSearchParams, Request, Response, Headers, Promise,
-    Date: { now: function () { return AHORA; } },
-    console: { warn: function () {} },
-    self: {
-      location: { hostname: 'app.example', origin: 'https://app.example' },
-      addEventListener: function (tipo, callback) { eventos[tipo] = callback; }
-    },
-    importScripts: function () {},
-    caches: { open: function () { return Promise.resolve(cache); } },
-    fetch: function (request) {
-      const url = typeof request === 'string' ? request : request.url;
-      llamadas.push(url);
-      if (ajustes.sinRed) return Promise.reject(new Error('Sin red.'));
-      if (ajustes.responder) return ajustes.responder(url);
-      return Promise.resolve(new Response(JSON.stringify({ error: false, data: [] }), {
-        headers: { 'Content-Type': 'application/json' }
-      }));
-    },
-    DBHelper: {
-      reemplazarTodos: function (store, datos) { guardados.push({ store, datos }); return Promise.resolve(); },
-      guardar: function (store, datos) { guardados.push({ store, datos }); return Promise.resolve(); },
-      guardarEntregasServidor: function (datos) { guardados.push({ entregas: datos }); return Promise.resolve(); }
-    }
-  };
-  vm.createContext(contexto);
-  ['js/config.js', 'js/services/api-client.js', 'sw.js'].forEach(function (archivo) {
-    vm.runInContext(fs.readFileSync(path.join(cliente, archivo), 'utf8'), contexto);
-  });
-  const modulos = vm.runInContext('({ ApiClient, CONFIG })', contexto);
-  return { contexto, respuestas, eventos, llamadas, guardados, api: modulos.ApiClient, config: modulos.CONFIG };
-}
+const { cargar, AHORA, BASE_API } = require('./support/contexto-pwa');
 
 function respuestaGuardada(edad) {
   return new Response(JSON.stringify({ error: false, data: ['guardado'] }), {
@@ -134,7 +78,7 @@ test.test('Agotar la cuota de cache no impide entregar una respuesta de red corr
     .then(function (cuerpo) { assert.equal(cuerpo.error, false); });
 });
 
-test.test('El router TTL distingue query strings y omite POST, historial y otros origenes', function () {
+test.test('El router TTL distingue query strings y omite POST y otros origenes', function () {
   const e = cargar();
   function interceptar(url, metodo) {
     let respuesta;
@@ -142,7 +86,6 @@ test.test('El router TTL distingue query strings y omite POST, historial y otros
     return respuesta;
   }
   assert.equal(interceptar(BASE_API + '/clientes', 'POST'), undefined);
-  assert.equal(interceptar(BASE_API + '/ordenes'), undefined);
   assert.equal(interceptar('https://otro.example/api/v1/clientes'), undefined);
   return Promise.all([
     interceptar(BASE_API + '/clientes?frecuente=true'),

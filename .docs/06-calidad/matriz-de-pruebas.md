@@ -4,7 +4,13 @@
 
 Desde `server/`, ejecutar `npm run test:pwa` para catálogos y `npm test` para el contrato HTTP. `test/pwa.catalogos.test.js` usa el ejecutor nativo de Node y carga los módulos reales de `../client/` en un contexto aislado, sin dependencias adicionales en la PWA. Se ejecuta desde el repositorio completo; las pruebas HTTP de Jenkins siguen siendo independientes de `client/`. Comprueba los límites de TTL, renovación y timestamp, fallback vencido, respuesta 503 sin copia, cuota agotada, enrutamiento, errores de API e hidratación sin modificar el Outbox. Estas pruebas usan dobles de Cache API e IndexedDB; las pruebas de navegador de abajo siguen siendo necesarias.
 
-Para verificar en DevTools: abrir la PWA con red, esperar al SW activo y ejecutar `ApiClient.hidratarCatalogosLocales().then(console.log).catch(console.error)`. Revisar `techfix-datos-v1` (catálogo, clientes y técnicos, con `x-sw-timestamp`) e IndexedDB (`catalogo_servicios`, `clientes_frecuentes` y entregas en `bitacora_taller`). Activar Offline y consultar `ApiClient.obtenerCatalogoServicios()`; debe recuperar la copia, y una recarga debe conservar los registros locales. El aviso de actualización incompleta estando offline es posible mientras el historial no tenga la caché de T1.5.
+Para verificar en DevTools: abrir la PWA con red, esperar al SW activo y ejecutar `ApiClient.hidratarCatalogosLocales().then(console.log).catch(console.error)`. Revisar `techfix-datos-v1` (catálogo, clientes y técnicos, con `x-sw-timestamp`) e IndexedDB (`catalogo_servicios`, `clientes_frecuentes` y entregas en `bitacora_taller`). Activar Offline y consultar `ApiClient.obtenerCatalogoServicios()`; debe recuperar la copia, y una recarga debe conservar los registros locales. Una consulta de historial nueva, con filtros distintos o expulsada por FIFO, puede causar un aviso de actualización incompleta sin borrar los datos locales.
+
+## Pruebas automáticas de historial (T1.5)
+
+`npm run test:pwa` también ejecuta `test/pwa.historial.test.js`. Cubre prioridad de red, fallback exacto, respuestas 503, aislamiento de contenedores, 30 consultas simultáneas con límite de 25, limpieza recursiva, inserciones renovadas frente a lecturas offline, límite compartido por listas y detalles, fallos de cuota/almacenamiento, errores HTTP y rutas/métodos excluidos.
+
+En DevTools, con el SW activo, ejecutar 30 consultas distintas a `ApiClient.obtenerHistorialOrdenes({ numeroSerie: 'PRUEBA-' + indice })`, esperar a que terminen y revisar las llaves de `techfix-historial-v1`: deben quedar 25. Activar Offline y repetir una URL conservada: recupera su copia. Una URL nueva o expulsada debe rechazar con HTTP 503 y un mensaje legible. Repetir con `ApiClient.obtenerOrden(folio)` para verificar que el detalle comparte el mismo límite.
 
 ## Matriz de pruebas por regla de negocio
 
