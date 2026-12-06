@@ -8,6 +8,8 @@ Para verificar en DevTools: abrir la PWA con red, esperar al SW activo y ejecuta
 
 ## Matriz de pruebas por regla de negocio
 
+`npm run test:pwa` desde `server/` también ejecuta `test/pwa.negocio.test.js`: evidencia, GPS y Plan B, precisión y rangos válidos, garantía de menos de 30 días sin aceptar entregas futuras, validación integral de órdenes, cotización, transiciones secuenciales, liquidación/prueba funcional y bloqueo de recepción sincronizada. Usa los módulos reales del dominio sin DOM ni dependencias adicionales.
+
 Responsable de ejecutarla: Integrante 4 (T4.7). Cada fila se prueba **offline** salvo que diga lo contrario. Marca ✅/❌ y la fecha.
 
 | ID | Regla | Escenario | Resultado esperado |

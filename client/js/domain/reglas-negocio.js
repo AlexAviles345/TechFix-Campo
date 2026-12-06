@@ -51,10 +51,13 @@ const ReglasNegocio = (function () {
   function determinarGarantia(entregasPrevias, ahoraMs) {
     const entregas = Array.isArray(entregasPrevias) ? entregasPrevias : [];
     const ahora = ahoraMs === undefined ? Date.now() : ahoraMs;
+    if (!esNumero(ahora)) return { esGarantia: false, folioOrigen: null };
     let masReciente = null;
 
     entregas.forEach(function (entrega) {
-      if (!entrega || !esNumero(entrega.fecha)) return;
+      // Una entrega futura no demuestra un reingreso; tampoco debe ocultar
+      // otra entrega anterior que sí esté dentro del plazo de garantía.
+      if (!entrega || !esNumero(entrega.fecha) || entrega.fecha < 0 || entrega.fecha > ahora) return;
       if (!masReciente || entrega.fecha > masReciente.fecha) masReciente = entrega;
     });
 
@@ -90,7 +93,9 @@ const ReglasNegocio = (function () {
       return { valida: true, mensaje: '' };
     }
 
-    if (geo.metodo !== 'gps' || !esNumero(geo.latitud) || !esNumero(geo.longitud) || !esNumero(geo.precisionMetros)) {
+    if (geo.metodo !== 'gps' || !esNumero(geo.latitud) || Math.abs(geo.latitud) > 90 ||
+        !esNumero(geo.longitud) || Math.abs(geo.longitud) > 180 ||
+        !esNumero(geo.precisionMetros) || geo.precisionMetros < 0) {
       return { valida: false, mensaje: 'La lectura de GPS no es válida. Vuelve a intentarlo o captura la dirección a mano.' };
     }
 
