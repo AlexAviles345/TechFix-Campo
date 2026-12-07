@@ -1,0 +1,68 @@
+{
+  "revision": "3fc8715dc57b13004e8451f67953464056045d7b",
+  "fechaUTC": "2026-12-06T23:55:16.670Z",
+  "entorno": "localhost con subdirectorio /TechFix-Campo/ y API real de Express con repositorios de prueba en memoria",
+  "lighthouse": "13.7.0",
+  "navegador": "158.0.4370.61",
+  "formFactor": "mobile",
+  "screenEmulation": {
+    "mobile": true,
+    "width": 412,
+    "height": 823,
+    "deviceScaleFactor": 1.75,
+    "disabled": false
+  },
+  "puntuaciones": {
+    "performance": 98,
+    "accessibility": 100,
+    "best-practices": 100,
+    "seo": 100
+  },
+  "metricas": {
+    "first-contentful-paint": {
+      "valor": 1764.6196,
+      "unidad": "millisecond"
+    },
+    "largest-contentful-paint": {
+      "valor": 2192.8481,
+      "unidad": "millisecond"
+    },
+    "total-blocking-time": {
+      "valor": 0,
+      "unidad": "millisecond"
+    },
+    "cumulative-layout-shift": {
+      "valor": 0,
+      "unidad": "unitless"
+    },
+    "speed-index": {
+      "valor": 1764.6196,
+      "unidad": "millisecond"
+    }
+  },
+  "advertencias": [],
+  "manifest": {
+    "errores": [],
+    "erroresInstalabilidad": []
+  },
+  "serviceWorker": {
+    "scopePath": "/TechFix-Campo/",
+    "estado": "activated",
+    "caches": [
+      "techfix-shell-v17",
+      "techfix-datos-v1",
+      "techfix-historial-v1"
+    ]
+  },
+  "offline": {
+    "catalogo": 8,
+    "local": 8
+  },
+  "erroresOnline": [],
+  "limitaciones": [
+    "No es una auditoria de dispositivos fisicos Android/iOS.",
+    "Se audita el shell disponible; las vistas de negocio pendientes no quedan validadas.",
+    "Los resultados de la URL publica se registran en la issue #9.",
+    "Lighthouse no tiene categoria PWA desde su version 12; instalabilidad y offline se verifican por separado."
+  ]
+}

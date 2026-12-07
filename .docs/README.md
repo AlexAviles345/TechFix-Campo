@@ -43,6 +43,8 @@ La especificación oficial está en [actividad_Inicial.md](./actividad_Inicial.m
 │   ├── integrante-3-sync-y-hardware.md
 │   └── integrante-4-negocio-y-taller.md
 └── 06-calidad/
+    ├── auditoria-pwa.md
+    ├── auditoria-pwa-local.json
     ├── matriz-de-pruebas.md
     ├── pruebas-en-dispositivos.md
     └── guion-de-defensa.md
@@ -96,6 +98,7 @@ La especificación oficial está en [actividad_Inicial.md](./actividad_Inicial.m
 
 | Documento | Contenido |
 |---|---|
+| [auditoria-pwa](./06-calidad/auditoria-pwa.md) | Auditoría T1.6: Lighthouse móvil, manifest, scope, rutas y recarga offline; incluye resultados estructurados. |
 | [matriz-de-pruebas](./06-calidad/matriz-de-pruebas.md) | Pruebas por regla de negocio y pruebas técnicas en DevTools. |
 | [pruebas-en-dispositivos](./06-calidad/pruebas-en-dispositivos.md) | Pruebas en Android e iPhone físicos. |
 | [guion-de-defensa](./06-calidad/guion-de-defensa.md) | Demo de 5 minutos repartida entre los 4, checklist del día y preguntas del interrogatorio. |
