@@ -77,6 +77,15 @@ IndexedDB/Outbox reales; comprueba también pagos en centavos, HTTP 201/200/422,
 entrega offline, recarga y sincronización posterior. No reemplaza las pruebas
 físicas Android/iOS ni modifica MySQL de producción.
 
+T4.6 (PR #58) añade diez pruebas en `test/pwa.taller.test.js`: fechas y promedios,
+agrupación de refacciones en centavos, códigos sin colisiones con `Object`, top
+estable y no mutación, unión sin duplicados, fallos de ambas fuentes, actualización
+tras sincronización, respuestas tardías y limpieza del listener `online`. En
+navegador se comprueban además las barras y enlaces, texto del usuario, caché
+offline con y sin historial, recuperación de red, botones secundarios y tamaños
+360/1280 px. Los datos corresponden a la consulta indicada, no a todo el histórico
+del servidor.
+
 | ID | Qué | Cómo | Esperado |
 |---|---|---|---|
 | T-01 | App Shell offline | Network → Offline → recargar | La app carga completa |

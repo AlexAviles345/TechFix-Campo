@@ -13,6 +13,7 @@ class Nodo {
     this.children = [];
     this.eventos = {};
     this.atributos = {};
+    this.style = {};
     this.className = '';
     this.value = '';
     this._texto = texto || '';
@@ -21,6 +22,7 @@ class Nodo {
   append(...nodos) { this.children.push(...nodos); }
   replaceChildren(...nodos) { this.children = nodos; this._texto = ''; }
   setAttribute(nombre, valor) { this.atributos[nombre] = valor; }
+  removeAttribute(nombre) { delete this.atributos[nombre]; }
   addEventListener(tipo, callback) { (this.eventos[tipo] ||= []).push(callback); }
   emitir(tipo) { return Promise.all((this.eventos[tipo] || []).map(fn => fn({ target: this }))); }
   focus() {}

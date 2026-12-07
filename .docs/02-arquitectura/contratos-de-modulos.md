@@ -147,7 +147,19 @@ Metricas.fallasRecurrentes(ordenes, top)
 Metricas.refaccionesRequeridas(ordenes)
 ```
 
+`Metricas` no modifica sus entradas y excluye las órdenes rechazadas. Las
+refacciones se suman en centavos. Los promedios solo aceptan fechas numéricas,
+finitas, no negativas y con entrega posterior o igual a la recepción; fechas
+nulas o vacías no representan el año 1970. Sin entregas válidas, `global` es `null`.
+
 ## `UI` y `Router` (I1)
+
+`VistaTaller` expone `montar(contenedor)`, `desmontar()` y `refrescar()`. Combina
+las últimas 50 órdenes de la API con las locales por folio, conservando el estatus
+más avanzado; con empate gana la API y una copia local rechazada no desplaza a una
+orden aceptada del servidor. Se actualiza al recuperar la conexión y al terminar
+la sincronización. Informa los fallos de cada fuente y, si ambas fallan, muestra
+indisponibilidad en lugar de presentar ceros como carga real.
 
 `VistaOrden` expone `montar(contenedor, { folio })`, `desmontar()` y
 `refrescar(): Promise<void>`. La actualización conserva los campos de un cambio

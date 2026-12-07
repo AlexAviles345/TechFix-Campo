@@ -2,7 +2,7 @@
 
 importScripts('./js/config.js', './js/helpers/db-helper.js', './js/helpers/sync-helper.js');
 
-const VERSION = 'v22';
+const VERSION = 'v24';
 const CACHE_SHELL = 'techfix-shell-' + VERSION;
 const CACHE_DATOS = 'techfix-datos-v1';
 const CACHE_HISTORIAL = 'techfix-historial-v1';
@@ -29,6 +29,7 @@ const APP_SHELL = [
   './js/domain/cotizador.js',
   './js/domain/reglas-negocio.js',
   './js/domain/estatus.js',
+  './js/domain/metricas.js',
   './js/ui/ui-helpers.js',
   './js/ui/router.js',
   './js/ui/paso-evidencia.js',
@@ -36,6 +37,7 @@ const APP_SHELL = [
   './js/ui/vista-recepcion.js',
   './js/ui/vista-bandeja.js',
   './js/ui/vista-orden.js',
+  './js/ui/vista-taller.js',
   './js/app.js'
 ];
 
