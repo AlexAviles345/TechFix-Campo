@@ -54,7 +54,7 @@ function cargar(opciones) {
     hidratarCatalogosLocales: () => Promise.resolve()
   };
   const contexto = {
-    console, Promise, crypto: webcrypto,
+    console, Promise, crypto: ajustes.crypto || webcrypto,
     self: { location: { hostname: 'localhost' } },
     document: {
       readyState: 'complete', createElement: etiqueta => new Nodo(etiqueta),

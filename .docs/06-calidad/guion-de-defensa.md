@@ -1,5 +1,7 @@
 # Guion de la defensa
 
+Para preparar el interrogatorio individual, seguir las [guías de estudio por integrante](../05-integrantes/README.md): cada carpeta tiene un mapa de código, explicaciones de los flujos y una guía de pruebas y defensa. Este guion coordina la demostración conjunta.
+
 ## Guion de la demostración (5 minutos)
 
 Recomendación: hacer la demo en **Android**, porque la actividad pide demostrar Background Sync con la PWA cerrada y Safari no tiene `SyncManager`. Si solo hay iPhone, se explica y muestra el fallback al reabrir.

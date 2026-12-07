@@ -888,7 +888,7 @@ const VistaRecepcion = (function () {
 
   function renderizarConfirmacion() {
     const contenedor = vista.pasos[6];
-    const orden = ordenEnCurso || Orden.crear(datosAsistente());
+    const orden = ordenEnCurso || Orden.preparar(datosAsistente());
     const resultado = validarRecepcion(orden);
     vista.confirmar = null;
     const equipo = orden.equipo;
@@ -947,7 +947,9 @@ const VistaRecepcion = (function () {
   }
 
   function validarRecepcion(orden) {
-    const resultado = ReglasNegocio.validarOrdenCompleta(orden);
+    const resultado = ordenEnCurso
+      ? ReglasNegocio.validarOrdenCompleta(orden)
+      : ReglasNegocio.validarBorrador(orden);
     if (!ordenEnCurso) {
       validarPaso5().forEach(function (error) {
         if (resultado.errores.indexOf(error) === -1) resultado.errores.push(error);
@@ -1067,7 +1069,7 @@ const VistaRecepcion = (function () {
     if (posicion > 0) irAPaso(pasos[posicion - 1]);
   }
 
-  // ---------- Confirmación: Orden → validación → Outbox ----------
+  // ---------- Confirmación: borrador → validación → folio → Outbox ----------
 
   function actualizarBloqueo() {
     if (!vista) return;
@@ -1111,7 +1113,7 @@ const VistaRecepcion = (function () {
       .then(function () {
         if (!ordenEnCurso) {
           if (actual !== generacion || !vista) return;
-          const orden = Orden.crear(datosAsistente());
+          const orden = Orden.preparar(datosAsistente());
           const validacion = validarRecepcion(orden);
           if (!validacion.valida) {
             renderizarConfirmacion();
@@ -1122,7 +1124,7 @@ const VistaRecepcion = (function () {
             renderizarConfirmacion();
             return;
           }
-          ordenEnCurso = orden;
+          ordenEnCurso = Orden.crear(datosAsistente());
         }
         return OutboxService.registrarOrden(ordenEnCurso);
       })

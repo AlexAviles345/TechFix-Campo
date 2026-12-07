@@ -1,5 +1,7 @@
 # Integrante 3 · Sincronización en segundo plano y módulos de hardware
 
+> **Para estudiar el código integrado:** consulta la [ruta detallada del integrante 3](./integrante-3/README.md), con inventario de archivos, sincronización, cámara/GPS y pruebas. Este documento conserva las tareas y ejemplos de construcción; el manual explica también los controles añadidos durante la integración.
+
 > **De la actividad:** "Implementación de *Background Sync API* (`sync` en `sw.js`), notificaciones a pantalla mediante `postMessage`, respaldo controlado con evento `online` para Safari/iOS, y construcción de los módulos reutilizables `camera-helper.js` (evidencia física del equipo) y `geo-helper.js` (comprobación de visita domiciliaria) con UX de Pre-Permiso ético."
 
 Tienes los dos momentos más vistosos de la demo: la cámara/GPS en la recepción y la orden que se sincroniza sola con la app cerrada. También tienes las preguntas más técnicas del interrogatorio (condición de carrera `sync` vs `online`, `playsinline`, compresión con `<canvas>`).

@@ -12,9 +12,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Prohibir async y await
-        run: |
-          if grep -rnE "\basync\b|\bawait\b" client/ server/src/ --include=*.js; then
-            echo "::error::Se encontró async/await. Usa new Promise / .then() / .catch()."
-            exit 1
-          fi
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Verificar promesas explícitas en cliente, API y pruebas
+        run: node server/scripts/verificar-asincronia.js

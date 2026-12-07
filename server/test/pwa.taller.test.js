@@ -68,55 +68,75 @@ test('Métricas: conteos, top estable, entradas vacías y no mutación', () => {
   assert.equal(JSON.stringify(datos), antes);
 });
 
-test('Panel: combina por folio y conserva el estatus más avanzado sin duplicar', async () => {
+test('Panel: combina por folio y conserva el estatus más avanzado sin duplicar', () => {
   const h = crear();
   h.api.obtenerHistorialOrdenes = () => Promise.resolve([orden()]);
   h.db.obtenerTodos = () => Promise.resolve([orden({ estatusReparacion: 'reparado' })]);
-  await h.montar();
-  const enlaces = h.nodos().filter(n => n.tagName === 'a');
-  assert.equal(enlaces.length, 1); assert.equal(enlaces[0].href, '#/orden/TFC-A');
-  assert.match(h.raiz.textContent, /Reparado/);
-  h.db.obtenerTodos = () => Promise.resolve([orden({ estatusReparacion: 'entregado', estatusSync: 'rechazado' })]);
-  await h.vista.refrescar();
-  const tabla = h.nodos().find(n => n.className === 'taller__tabla');
-  assert.match(tabla.textContent, /Recibido/);
-  assert.doesNotMatch(tabla.textContent, /Rechazada/);
+  return h.montar().then(() => {
+    const enlaces = h.nodos().filter(n => n.tagName === 'a');
+    assert.equal(enlaces.length, 1); assert.equal(enlaces[0].href, '#/orden/TFC-A');
+    assert.match(h.raiz.textContent, /Reparado/);
+    h.db.obtenerTodos = () => Promise.resolve([orden({ estatusReparacion: 'entregado', estatusSync: 'rechazado' })]);
+    return h.vista.refrescar();
+  }).then(() => {
+    const tabla = h.nodos().find(n => n.className === 'taller__tabla');
+    assert.match(tabla.textContent, /Recibido/);
+    assert.doesNotMatch(tabla.textContent, /Rechazada/);
+  });
 });
 
-test('Panel: avisa que faltan las órdenes locales si falla IndexedDB', async () => {
+test('Panel: avisa que faltan las órdenes locales si falla IndexedDB', () => {
   const h = crear(); h.api.obtenerHistorialOrdenes = () => Promise.resolve([orden()]);
-  h.db.obtenerTodos = () => Promise.reject(new Error('IndexedDB inaccesible')); await h.montar();
-  assert.match(h.raiz.textContent, /No se pudieron leer las órdenes de este dispositivo/);
+  h.db.obtenerTodos = () => Promise.reject(new Error('IndexedDB inaccesible'));
+  return h.montar().then(() => {
+    assert.match(h.raiz.textContent, /No se pudieron leer las órdenes de este dispositivo/);
+  });
 });
 
-test('Panel: si fallan las dos fuentes no presenta ceros como carga real', async () => {
+test('Panel: si fallan las dos fuentes no presenta ceros como carga real', () => {
   const h = crear(); h.api.obtenerHistorialOrdenes = () => Promise.reject(new Error('Sin API'));
-  h.db.obtenerTodos = () => Promise.reject(new Error('Sin IndexedDB')); await h.montar();
-  assert.match(h.raiz.textContent, /No hay fuentes de datos disponibles/);
-  assert.doesNotMatch(h.raiz.textContent, /Carga de trabajo/);
+  h.db.obtenerTodos = () => Promise.reject(new Error('Sin IndexedDB'));
+  return h.montar().then(() => {
+    assert.match(h.raiz.textContent, /No hay fuentes de datos disponibles/);
+    assert.doesNotMatch(h.raiz.textContent, /Carga de trabajo/);
+  });
 });
 
-test('Panel: conserva locales sin API y la sincronización actualiza sus insignias', async () => {
+test('Panel: conserva locales sin API y la sincronización actualiza sus insignias', () => {
   const h = crear(); let estado = 'pendiente';
   h.api.obtenerHistorialOrdenes = () => Promise.reject(new Error('Sin API'));
-  h.db.obtenerTodos = () => Promise.resolve([orden({ estatusSync: estado })]); await h.montar();
-  assert.match(h.raiz.textContent, /Datos sin conexión/); assert.match(h.raiz.textContent, /Pendiente/);
-  h.cargarApp(); estado = 'sincronizado'; h.sincronizar(); await vaciar();
-  assert.match(h.raiz.textContent, /Sincronizada/);
-  assert.doesNotMatch(h.raiz.textContent, /Pendiente/);
+  h.db.obtenerTodos = () => Promise.resolve([orden({ estatusSync: estado })]);
+  return h.montar().then(() => {
+    assert.match(h.raiz.textContent, /Datos sin conexión/); assert.match(h.raiz.textContent, /Pendiente/);
+    h.cargarApp(); estado = 'sincronizado'; h.sincronizar();
+    return vaciar();
+  }).then(() => {
+    assert.match(h.raiz.textContent, /Sincronizada/);
+    assert.doesNotMatch(h.raiz.textContent, /Pendiente/);
+  });
 });
 
-test('Panel: una respuesta tardía no sustituye una consulta más reciente', async () => {
+test('Panel: una respuesta tardía no sustituye una consulta más reciente', () => {
   const h = crear(), vieja = pendiente();
   h.api.obtenerHistorialOrdenes = () => vieja.promesa; const carga = h.montar();
-  h.api.obtenerHistorialOrdenes = () => Promise.resolve([orden({ folioOrden: 'TFC-NUEVA' })]); await h.vista.refrescar();
-  vieja.resolver([orden({ folioOrden: 'TFC-VIEJA' })]); await carga;
-  assert.match(h.raiz.textContent, /TFC-NUEVA/); assert.doesNotMatch(h.raiz.textContent, /TFC-VIEJA/);
+  h.api.obtenerHistorialOrdenes = () => Promise.resolve([orden({ folioOrden: 'TFC-NUEVA' })]);
+  return h.vista.refrescar().then(() => {
+    vieja.resolver([orden({ folioOrden: 'TFC-VIEJA' })]);
+    return carga;
+  }).then(() => {
+    assert.match(h.raiz.textContent, /TFC-NUEVA/); assert.doesNotMatch(h.raiz.textContent, /TFC-VIEJA/);
+  });
 });
 
-test('Panel: desmontar elimina el listener de online', async () => {
+test('Panel: desmontar elimina el listener de online', () => {
   const h = crear(); let llamadas = 0;
   h.api.obtenerHistorialOrdenes = () => { llamadas++; return Promise.resolve([]); };
-  await h.montar(); h.window.dispatchEvent(new Event('online')); await vaciar(); assert.equal(llamadas, 2);
-  h.vista.desmontar(); h.window.dispatchEvent(new Event('online')); await vaciar(); assert.equal(llamadas, 2);
+  return h.montar().then(() => {
+    h.window.dispatchEvent(new Event('online'));
+    return vaciar();
+  }).then(() => {
+    assert.equal(llamadas, 2);
+    h.vista.desmontar(); h.window.dispatchEvent(new Event('online'));
+    return vaciar();
+  }).then(() => assert.equal(llamadas, 2));
 });

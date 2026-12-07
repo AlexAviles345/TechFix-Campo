@@ -74,11 +74,32 @@ La ruta del navegador se puede cambiar a Chrome. El ejecutor crea un perfil aisl
 | P-20 | RN-07 | Orden sincronizada | Datos de recepción en solo lectura; `DBHelper.actualizarOrden` sobre la serie rechaza con `RN-07` (probar en consola) | ✅ 2026-12-06 · `actualizarOrden` rechaza con `RN-07` |
 | P-21 | RN-07 | Cambiar estatus de una orden sincronizada offline | Movimiento nuevo `pendiente`; recepción intacta y estatus operativo actualizado | ✅ 2026-12-06 · La orden sigue `sincronizado` con fotos, serie, cliente y coordenadas intactos |
 
+## Promesas explícitas, folio y persistencia tras reinicio
+
+Verificación del 2026-12-06 para completar la documentación de T2.6 y la revisión del enunciado original:
+
+- `npm test`: 21 pruebas HTTP aprobadas.
+- `npm run test:pwa`: 65 pruebas aprobadas, incluidas las regresiones de generación del folio. El resumen usa `Orden.preparar()` sin folio; `Orden.crear()` valida antes de generar uno. Una recepción inválida no consume un folio y un fallo de guardado conserva la misma identidad para reintentar.
+- `npm run check:async`: cliente, API, pruebas y scripts pasan la prohibición de las palabras reservadas, incluyendo extensiones `.js`, `.cjs` y `.mjs`. GitHub Actions ejecuta el mismo verificador.
+- Matriz en navegador: 21/21 escenarios aprobados usando promesas explícitas, sin modificar los criterios de las reglas.
+
+El [reporte de esta ejecución](./evidencias/matriz-promesas-persistencia-2026-12-06.json) incluye los resultados y hashes de los archivos del cliente comprobados. El ejecutor ahora usa un perfil temporal persistente de Edge: después de la matriz, cierra totalmente el navegador y lo vuelve a abrir con ese mismo perfil y sin conexión, manteniendo apagados los servidores locales. Compara los registros completos de los cuatro stores antes y después, incluidas fotos, folios, estados y movimientos, y comprueba que la bandeja vuelva a mostrar una orden pendiente.
+
+Resultado de persistencia: **8 servicios, 3 clientes, 4 órdenes y 5 registros de bitácora conservados**, sin errores JavaScript. Antes de comparar se retira el servicio sintético `MATRIZ-1500`, que solo se insertó en IndexedDB para P-13 y no pertenece al catálogo HTTP de la semilla. El cierre de navegador se prueba con datos sintéticos; no acredita hardware móvil ni Background Sync con la PWA cerrada en un teléfono.
+
+Para repetir esta ejecución, usar las mismas variables de Playwright y navegador del ejemplo anterior y ejecutar desde `server/`:
+
+```powershell
+npm.cmd run test:matriz -- ../.docs/06-calidad/evidencias/matriz-promesas-persistencia-2026-12-06.json
+```
+
+El ejecutor intenta eliminar su perfil temporal al terminar. Si Windows impide borrar archivos por permisos, avisa con la ruta del perfil sin cambiar el resultado de las comprobaciones funcionales.
+
 ## Pruebas técnicas (DevTools)
 
 ### Regresiones del asistente (T4.3/T4.4, PR #55 y #56)
 
-Desde `server/`, `npm run test:pwa` incluye trece pruebas en
+Desde `server/`, `npm run test:pwa` incluye catorce pruebas en
 `test/pwa.recepcion.test.js` sobre la vista y los módulos de dominio reales.
 Cubren fallo y reintento del historial de garantía, cambio de serie mientras se
 consulta, consultas simultáneas, descarte con promesas pendientes, hidratación

@@ -81,13 +81,50 @@ test.test('Validacion integral acepta la orden valida y acumula errores de captu
   const original = JSON.stringify(orden);
   assert.equal(R.validarOrdenCompleta(orden).valida, true);
   assert.equal(JSON.stringify(orden), original);
-  assert.ok(R.validarOrdenCompleta(modulos.Orden.crear({})).errores.length > 3);
+  assert.ok(R.validarBorrador(modulos.Orden.preparar({})).errores.length > 3);
   orden.serviciosCotizados = [null];
   orden.cliente.telefono = '';
   const resultado = R.validarOrdenCompleta(orden);
   assert.equal(resultado.valida, false);
   assert.ok(resultado.errores.some(function (error) { return error.includes('servicio'); }));
   assert.ok(resultado.errores.some(function (error) { return error.includes('teléfono'); }));
+});
+
+test.test('Orden: valida antes de generar folio y conserva el borrador sin identidad', function () {
+  const base = ordenValida();
+  const datos = { cliente: base.cliente, idTecnicoAsignado: base.idTecnicoAsignado,
+    tipoRecepcion: base.tipoRecepcion, equipo: base.equipo, garantia: { esGarantia: false },
+    geolocalizacionRecepcion: base.geolocalizacionRecepcion, anticipoPagado: base.anticipoPagado, ahoraMs: AHORA,
+    servicios: base.serviciosCotizados.map(function (s) {
+      return Object.assign({}, s, { costoRefaccionBase: s.costoRefaccion });
+    }) };
+  const nativo = contexto.crypto;
+  let folios = 0;
+  contexto.crypto = { randomUUID: function () { folios++; return nativo.randomUUID(); } };
+  try {
+    const borrador = modulos.Orden.preparar(datos);
+    assert.equal(borrador.folioOrden, null);
+    assert.equal(R.validarBorrador(borrador).valida, true);
+    assert.equal(R.validarOrdenCompleta(borrador).valida, false);
+    assert.equal(folios, 0);
+    [function (d) { d.equipo.fotosEvidenciaBase64 = []; },
+      function (d) { d.equipo.numeroSerie = ''; },
+      function (d) { d.anticipoPagado = 0; },
+      function (d) { d.tipoRecepcion = 'domicilio'; d.geolocalizacionRecepcion = null; }]
+      .forEach(function (invalidar) {
+        const invalido = JSON.parse(JSON.stringify(datos)); invalidar(invalido);
+        assert.throws(function () { modulos.Orden.crear(invalido); }, function (error) {
+          return error.codigo === 'RECEPCION_INVALIDA' && error.errores.length > 0;
+        });
+        assert.equal(folios, 0);
+      });
+    const orden = modulos.Orden.crear(datos);
+    assert.equal(R.validarOrdenCompleta(orden).valida, true);
+    assert.equal(folios, 1);
+    assert.equal(borrador.folioOrden, null);
+  } finally {
+    contexto.crypto = nativo;
+  }
 });
 
 test.test('Validacion integral rechaza estructuras que la API rechazaria', function () {

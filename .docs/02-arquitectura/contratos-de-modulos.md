@@ -124,7 +124,8 @@ PasoUbicacion.desmontar();
 
 ```javascript
 Orden.generarFolio(ahoraMs)                         // 'TFC-261203-1432-A7K2'
-Orden.crear(datosAsistente)                          // objeto OrdenServicio completo con estatusSync 'pendiente'
+Orden.preparar(datosAsistente)                      // borrador sin folio para mostrar y validar el resumen
+Orden.crear(datosAsistente)                          // valida el borrador y después genera el folio; lanza RECEPCION_INVALIDA si falla
 
 Cotizador.calcular(serviciosSeleccionados, { esGarantia })
   // → { serviciosCotizados, subtotalManoObra, subtotalRefacciones, costoTotal,
@@ -134,6 +135,7 @@ Cotizador.validarAnticipo(cotizacion, anticipoPagado) // → { valido, mensaje, 
 ReglasNegocio.validarEvidencia(fotos)                          // RN-01 → { valida, mensaje }
 ReglasNegocio.determinarGarantia(entregasPrevias, ahoraMs)     // RN-04 → { esGarantia, folioOrigen }
 ReglasNegocio.validarUbicacion(tipoRecepcion, geolocalizacion) // RN-03 → { valida, mensaje }; nota obligatoria si discrepa
+ReglasNegocio.validarBorrador(orden)                          // mismas reglas de recepción, todavía sin exigir folio
 ReglasNegocio.validarOrdenCompleta(orden)                      // → { valida, errores: [] }
 ReglasNegocio.esRecepcionEditable(orden)                       // RN-07
 
