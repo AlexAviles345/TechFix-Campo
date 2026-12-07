@@ -583,3 +583,81 @@
     margin-bottom: var(--espacio-2);
   }
 }
+
+.recepcion__catalogo {
+  max-height: 18rem;
+  overflow-y: auto;
+}
+
+.recepcion__servicio {
+  display: flex;
+  gap: var(--espacio-3);
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--espacio-2) 0;
+  border-bottom: 1px solid var(--color-borde);
+}
+
+.recepcion__servicio > div {
+  display: grid;
+  gap: var(--espacio-1);
+}
+
+.recepcion__servicio .boton:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.recepcion__cotizacion {
+  overflow-x: auto;
+}
+
+.recepcion__tabla {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+}
+
+.recepcion__tabla th,
+.recepcion__tabla td {
+  padding: var(--espacio-2);
+  text-align: left;
+  vertical-align: middle;
+  border-bottom: 1px solid var(--color-borde);
+}
+
+.recepcion__tabla th {
+  color: var(--color-texto-suave);
+  font-weight: 700;
+}
+
+.recepcion__tabla td:nth-child(2),
+.recepcion__tabla td:nth-child(3) {
+  white-space: nowrap;
+}
+
+.recepcion__totales {
+  padding: var(--espacio-3) var(--espacio-4);
+  background: var(--color-fondo);
+  border-radius: 0.5rem;
+}
+
+.recepcion__totales dd:last-of-type,
+.recepcion__totales dt:last-of-type {
+  font-weight: 800;
+}
+
+.recepcion__saldo {
+  margin: 0;
+  font-size: 1.1rem;
+  font-weight: 800;
+}
+
+.recepcion__confirmar {
+  justify-self: stretch;
+}
+
+.recepcion__confirmar:disabled {
+  opacity: 0.7;
+  cursor: progress;
+}
