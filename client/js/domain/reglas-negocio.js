@@ -28,10 +28,18 @@ const ReglasNegocio = (function () {
     const maximo = CONFIG.REGLAS.FOTOS_MAX;
     const lista = Array.isArray(fotos) ? fotos : [];
 
-    if (lista.length < minimo || lista.length > maximo) {
+    // P-01 de la matriz: sin fotos el motivo es "Se requiere al menos 1 fotografía".
+    if (lista.length < minimo) {
       return {
         valida: false,
-        mensaje: 'Captura de ' + minimo + ' a ' + maximo + ' fotos de evidencia del equipo (llevas ' + lista.length + ').'
+        mensaje: 'Se requiere al menos ' + minimo + (minimo === 1 ? ' fotografía' : ' fotografías') +
+          ' de evidencia del equipo (llevas ' + lista.length + ').'
+      };
+    }
+    if (lista.length > maximo) {
+      return {
+        valida: false,
+        mensaje: 'Se permiten como máximo ' + maximo + ' fotografías de evidencia del equipo (llevas ' + lista.length + ').'
       };
     }
 
