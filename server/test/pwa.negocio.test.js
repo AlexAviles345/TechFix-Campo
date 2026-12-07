@@ -32,6 +32,9 @@ test.test('RN-01 exige de una a tres fotografias JPEG', function () {
   [null, [], Array(4).fill(FOTO), ['data:image/png;base64,AA'], [null]].forEach(function (fotos) {
     assert.equal(R.validarEvidencia(fotos).valida, false);
   });
+  // P-01: el motivo sin fotos es el de la matriz de pruebas.
+  assert.match(R.validarEvidencia([]).mensaje, /^Se requiere al menos 1 fotografía/);
+  assert.match(R.validarEvidencia(Array(4).fill(FOTO)).mensaje, /como máximo 3 fotografías/);
 });
 
 test.test('RN-03: precision de 50 m valida; 80 m, negativos y coordenadas imposibles invalidos', function () {
