@@ -33,10 +33,13 @@
   min-height: 2.75rem;
   padding: 0.65rem 1rem;
   color: #fff;
-  font-weight: 750;
+  font-size: 0.9rem;
+  font-weight: 700;
+  line-height: 1.4;
   background: var(--color-primario);
   border: 1px solid transparent;
-  border-radius: 0.5rem;
+  border-radius: 0.65rem;
+  box-shadow: 0 1px 2px rgba(20, 35, 43, 0.06);
 }
 
 .boton:hover {
@@ -50,8 +53,12 @@
 }
 
 .boton--secundario:hover {
-  color: #fff;
+  color: var(--color-primario-oscuro);
+  background: #edf5f6;
+  border-color: #aac8ce;
 }
+
+.boton:disabled { cursor: default; opacity: 0.65; }
 
 .tarjeta {
   padding: var(--espacio-5);
@@ -93,12 +100,12 @@
 
 .campo {
   display: grid;
-  gap: var(--espacio-2);
+  gap: 0.4rem;
   margin-bottom: var(--espacio-4);
 }
 
 .campo label {
-  font-size: 0.9rem;
+  font-size: 0.875rem;
   font-weight: 700;
 }
 
@@ -110,9 +117,19 @@
   padding: 0.65rem 0.75rem;
   color: var(--color-texto);
   background: #fff;
-  border: 1px solid #9dafb7;
-  border-radius: 0.4rem;
+  border: 1px solid #78929f;
+  border-radius: 0.65rem;
 }
+
+.campo input:focus,
+.campo select:focus,
+.campo textarea:focus {
+  border-color: var(--color-primario);
+  box-shadow: 0 0 0 3px rgba(7, 94, 102, 0.1);
+}
+
+.campo input::placeholder,
+.campo textarea::placeholder { color: #61757f; opacity: 1; }
 
 .estatus {
   display: inline-flex;
@@ -416,11 +433,21 @@
   display: grid;
   gap: var(--espacio-2);
   justify-items: start;
+  grid-template-columns: minmax(0, 1fr) auto;
+  padding-bottom: var(--espacio-4);
+  border-bottom: 1px solid var(--color-borde);
+}
+
+.recepcion__encabezado > .boton {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  align-self: center;
 }
 
 .recepcion__titulo {
   margin: 0;
   font-size: clamp(1.35rem, 4vw, 1.8rem);
+  letter-spacing: -0.025em;
 }
 
 .recepcion__titulo:focus {
@@ -429,14 +456,24 @@
 
 .recepcion__progreso {
   margin: 0;
-  color: var(--color-texto-suave);
+  grid-column: 1;
+  max-width: 100%;
+  padding: 0.3rem 0.65rem;
+  color: var(--color-primario-oscuro);
+  background: #eaf4f4;
+  border: 1px solid #d2e7e8;
+  border-radius: 0.5rem;
+  font-size: 0.8125rem;
   font-weight: 700;
 }
 
 .recepcion__paso {
   display: grid;
-  gap: var(--espacio-2);
+  gap: var(--espacio-4);
 }
+
+.recepcion__paso > .campo,
+.recepcion__cliente > .campo { margin-bottom: 0; }
 
 /* .boton (inline-flex) y .campo (grid) le ganan al [hidden] del navegador. */
 .recepcion [hidden] {
@@ -451,16 +488,16 @@
 .recepcion__opciones {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--espacio-2) var(--espacio-4);
-  margin: 0 0 var(--espacio-4);
-  padding: var(--espacio-3) var(--espacio-4);
-  border: 1px solid var(--color-borde);
-  border-radius: 0.5rem;
+  gap: var(--espacio-2);
+  margin: 0;
+  padding: 0;
+  border: 0;
 }
 
 .recepcion__opciones legend {
-  padding: 0 var(--espacio-1);
-  font-size: 0.9rem;
+  margin-bottom: var(--espacio-2);
+  padding: 0;
+  font-size: 0.875rem;
   font-weight: 700;
 }
 
@@ -469,7 +506,20 @@
   gap: var(--espacio-2);
   align-items: center;
   min-height: 2.75rem;
+  padding: 0.5rem 0.75rem;
+  background: #f7fafb;
+  border: 1px solid var(--color-borde);
+  border-radius: 0.65rem;
+  font-size: 0.875rem;
 }
+
+.recepcion__opcion:has(input:checked) {
+  color: var(--color-primario-oscuro);
+  background: #eaf4f4;
+  border-color: var(--color-primario);
+}
+
+.recepcion__opcion:focus-within { outline: 2px solid var(--color-acento); outline-offset: 2px; }
 
 .recepcion__opcion input {
   width: 1.25rem;
@@ -490,6 +540,8 @@
   justify-content: flex-start;
   text-align: left;
 }
+
+.recepcion__resultados:empty { display: none; }
 
 .recepcion__seleccion {
   display: grid;
@@ -572,6 +624,8 @@
   display: flex;
   gap: var(--espacio-3);
   justify-content: space-between;
+  padding-top: var(--espacio-4);
+  border-top: 1px solid var(--color-borde);
 }
 
 .recepcion__navegacion .boton:last-child {
@@ -579,6 +633,10 @@
 }
 
 @media (max-width: 30rem) {
+  .tarjeta { padding: var(--espacio-4); }
+  .recepcion__encabezado { grid-template-columns: minmax(0, 1fr); }
+  .recepcion__encabezado > .boton { grid-column: 1; grid-row: 3; }
+
   .recepcion__resumen {
     grid-template-columns: 1fr;
   }
