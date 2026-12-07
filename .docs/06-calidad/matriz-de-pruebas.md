@@ -18,11 +18,11 @@ En DevTools, con el SW activo, ejecutar 30 consultas distintas a `ApiClient.obte
 
 Responsable de ejecutarla: Integrante 4 (T4.7). Cada fila se prueba **offline** salvo que diga lo contrario. Marca ✅/❌ y la fecha.
 
-**Ejecución de T4.7 (2026-12-06): 21/21 ✅.** Se recorrió la matriz completa en Chrome con la UI real. El entorno de prueba:
+**Ejecución técnica de T4.7 (2026-12-06): 21/21 ✅ con hardware simulado.** Se recorrió la matriz completa con la UI real automatizada en Chromium/Edge. La repetición independiente queda registrada en el [reporte JSON por caso](./evidencias/matriz-reglas-2026-12-06.json), que identifica revisión de código, hashes, navegador y condición offline. El entorno de prueba:
 
 - API Express con repositorios en memoria.
 - Service Worker, IndexedDB y Outbox reales.
-- Cámara falsa de 1920×1080.
+- Cámara sintética Y4M de 1920×1080, usando `getUserMedia`, video y canvas reales.
 - GPS simulado; el permiso negado se forzó con DevTools Protocol.
 
 Primero se hidrataron los catálogos y se sincronizó una orden con red. Después se apagaron la API y el servidor estático y se activó Offline, así que todo lo de la tabla corrió sin conexión. Las recepciones quedaron `pendiente` y los cambios de estatus se guardaron como movimientos `pendiente`.
@@ -32,16 +32,32 @@ Resultados:
 - **P-01** falló en la primera corrida. El bloqueo funcionaba, pero el motivo decía "Captura de 1 a 3 fotos…". Se corrigió en `ReglasNegocio.validarEvidencia` y se agregó su prueba en `pwa.negocio.test.js`.
 - **P-02:** al llegar a 3 fotos, el botón de captura no se deshabilita; desaparece. El resultado es el mismo: no se puede tomar una 4.ª foto.
 
-No sustituye las pruebas en Android/iOS físicos (T3.7).
+No sustituye las pruebas en Android/iOS físicos (T3.7). En P-05 se comprueba que las pistas terminan; el indicador físico del sistema todavía debe observarse en dispositivos reales.
+
+### Repetir la matriz automatizada
+
+El [ejecutor opcional](../../server/test/browser/matriz-reglas.cjs) usa Playwright Core instalado fuera del cliente y un Chrome/Edge local. No agrega dependencias a `client/` ni a las pruebas predeterminadas de Jenkins. Se verificó con Playwright Core 1.65.2 y Edge 158.0.4370.61. No lee `.env` ni accede a MySQL: crea API y servidor estático locales en puertos efímeros, prepara datos en memoria y apaga ambos antes de **cada** caso P-01…P-21. Cada resultado aprobado comprueba `navigator.onLine === false` y servidores apagados.
+
+Ejemplo en PowerShell, desde `server/`:
+
+```powershell
+$herramientasQa = Join-Path $env:TEMP 'techfix-qa'
+npm.cmd install --prefix $herramientasQa --no-package-lock --no-audit --no-fund playwright-core@1.65.2
+$env:PLAYWRIGHT_CORE_PATH = Join-Path $herramientasQa 'node_modules/playwright-core'
+$env:CHROME_PATH = 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe'
+npm.cmd run test:matriz -- ../.docs/06-calidad/evidencias/matriz-reglas-2026-12-06.json
+```
+
+La ruta del navegador se puede cambiar a Chrome. El ejecutor crea un perfil aislado y un video sintético temporal; las órdenes y el servicio de prueba de $1,500 solo viven en ese entorno. El reporte guarda resultados y metadatos, sin fotografías ni datos personales. Si falla un caso, termina con error y el reporte no se marca completo.
 
 | ID | Regla | Escenario | Resultado esperado | Resultado (T4.7) |
 |---|---|---|---|---|
 | P-01 | RN-01 | Confirmar sin fotos | Bloqueado: "Se requiere al menos 1 fotografía" | ✅ 2026-12-06 · Mensaje corregido en este PR (antes: "Captura de 1 a 3 fotos…") |
-| P-02 | RN-01 | Intentar una 4.ª foto | El botón de capturar se deshabilita | ✅ 2026-12-06 · Con 3 fotos el control de captura desaparece (no se puede tomar una 4.ª) |
+| P-02 | RN-01 | Intentar una 4.ª foto | La captura adicional queda indisponible al llegar a 3 | ✅ 2026-12-06 · Con 3 fotos el control de captura desaparece (no se puede tomar una 4.ª) |
 | P-03 | RN-01 | Abrir el paso de evidencia | Aparece la tarjeta de pre-permiso; **no** aparece el diálogo nativo hasta aceptar | ✅ 2026-12-06 · `getUserMedia` no se llama hasta aceptar |
 | P-04 | RN-02 | Capturar con cámara de alta resolución | En IndexedDB la foto empieza con `data:image/jpeg` y mide ≤ 800 px de ancho | ✅ 2026-12-06 · Sensor 1920 px → JPEG de 800×450 |
-| P-05 | RN-02 | Capturar una foto | El indicador de cámara del sistema se apaga al terminar | ✅ 2026-12-06 · Todas las pistas quedan `ended` |
-| P-06 | RN-03 | Domicilio, GPS con `accuracy ≤ 50` y a < 200 m | Sin alerta | ✅ 2026-12-06 · ~55 m con ±10 m |
+| P-05 | RN-02 | Capturar una foto | La captura detiene las pistas de cámara; comprobar además el indicador físico en T3.7 | ✅ técnico 2026-12-06 · Todas las pistas quedan `ended`; indicador físico pendiente en dispositivos |
+| P-06 | RN-03 | Domicilio, GPS con `accuracy ≤ 50` y a < 200 m | Sin alerta | ✅ 2026-12-06 · ~56 m con ±10 m |
 | P-07 | RN-03 | Domicilio, GPS con `accuracy ≤ 50` y a > 200 m | Alerta `ubicacion_discrepante`; no deja avanzar sin nota | ✅ 2026-12-06 · ~1.1 km; con nota avanza y se guarda la alerta |
 | P-08 | RN-03 | `accuracy > 50` (prueba en interior o laptop) | Ofrece reintentar o Plan B; no marca discrepancia | ✅ 2026-12-06 · ±80 m: Reintentar / Captura manual |
 | P-09 | RN-03 | Negar el permiso de ubicación | Plan B manual (calle/colonia); la orden se termina | ✅ 2026-12-06 · Orden guardada `pendiente` con método `manual` |
@@ -50,13 +66,13 @@ No sustituye las pruebas en Android/iOS físicos (T3.7).
 | P-12 | RN-04 | Serie entregada hace 31 días | Sin garantía | ✅ 2026-12-06 |
 | P-13 | RN-05 | Total $1,500.00 | No exige anticipo | ✅ 2026-12-06 · Con un servicio de prueba de $1,500.00 (la semilla no suma 1500) |
 | P-14 | RN-05 | Total $1,650.00 y anticipo $400 | Bloqueado; mínimo sugerido $495.00 | ✅ 2026-12-06 |
-| P-15 | RN-05 | Total $1,650.00 en garantía | No exige anticipo | ✅ 2026-12-06 · Total $1,200.00 (mano de obra en $0.00) |
-| P-16 | RN-05 | Intentar editar una tarifa | No hay control para hacerlo | ✅ 2026-12-06 · Único control editable: el buscador |
+| P-15 | RN-05 | Garantía con refacciones que mantienen el total por encima de $1,500 | No exige anticipo | ✅ 2026-12-06 · SSD + batería: total $2,000, mano de obra $0.00 y anticipo no obligatorio |
+| P-16 | RN-05 | Intentar editar una tarifa | No hay control para hacerlo | ✅ 2026-12-06 · Tarifas/totales de solo lectura; buscador y anticipo editables cuando corresponden |
 | P-17 | RN-06 | Entregar con saldo pendiente | Bloqueado con motivo | ✅ 2026-12-06 · "Falta liquidar $155.00" |
 | P-18 | RN-06 | Entregar sin marcar prueba funcional | Bloqueado con motivo | ✅ 2026-12-06 |
 | P-19 | RN-06 | `recibido → reparado` | Bloqueado (no se saltan estatus) | ✅ 2026-12-06 · Solo se ofrece el siguiente estatus |
 | P-20 | RN-07 | Orden sincronizada | Datos de recepción en solo lectura; `DBHelper.actualizarOrden` sobre la serie rechaza con `RN-07` (probar en consola) | ✅ 2026-12-06 · `actualizarOrden` rechaza con `RN-07` |
-| P-21 | RN-07 | Cambiar estatus de una orden sincronizada offline | Se crea movimiento `pendiente` en `bitacora_taller`; la orden no se reescribe | ✅ 2026-12-06 · La orden sigue `sincronizado` con la recepción intacta |
+| P-21 | RN-07 | Cambiar estatus de una orden sincronizada offline | Movimiento nuevo `pendiente`; recepción intacta y estatus operativo actualizado | ✅ 2026-12-06 · La orden sigue `sincronizado` con fotos, serie, cliente y coordenadas intactos |
 
 ## Pruebas técnicas (DevTools)
 
