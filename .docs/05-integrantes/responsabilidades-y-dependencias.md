@@ -1,5 +1,7 @@
 # Integrantes: responsabilidades y dependencias
 
+El [índice de guías de estudio](./README.md) organiza los archivos que debe consultar cada integrante y enlaza explicaciones del código integrado, ejercicios y preparación para la defensa.
+
 | Integrante | Usuario de GitHub | Frente (según la actividad) | Documento | Revisa los PRs de |
 |---|---|---|---|---|
 | **1** | [`@AlexAviles345`](https://github.com/AlexAviles345) | Arquitectura base, Cache API e instalabilidad | [integrante-1-app-shell-y-cache](./integrante-1-app-shell-y-cache.md) | Integrante 4 |

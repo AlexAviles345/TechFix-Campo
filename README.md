@@ -104,6 +104,8 @@ Las pruebas HTTP usan repositorios en memoria; las de PWA cargan los módulos re
 
 ## Documentación
 
+Para estudiar el código y preparar la defensa, consulta las [guías detalladas por integrante](.docs/05-integrantes/README.md): cada carpeta incluye archivos de consulta, explicación de funciones y flujos, ejercicios y preguntas de evaluación.
+
 - [Índice y arquitectura](.docs/README.md).
 - [Contrato de módulos](.docs/02-arquitectura/contratos-de-modulos.md).
 - [Service Worker y caché](.docs/02-arquitectura/service-worker-y-cache.md).

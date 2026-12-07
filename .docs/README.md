@@ -3,6 +3,8 @@
 PWA offline-first para recepción, diagnóstico en sitio y trazabilidad de reparaciones.
 La especificación oficial está en [actividad_Inicial.md](./actividad_Inicial.md). **Todo lo que aquí se documenta se deriva de ella; si algo choca con la actividad, gana la actividad.**
 
+Para estudiar y defender el código integrado, empezar por las [guías detalladas por integrante](./05-integrantes/README.md). Incluyen mapas de archivos, explicación de funciones y flujos, ejercicios y preparación individual.
+
 ## Restricciones que aplican a todo el código del cliente
 
 | # | Restricción | Cómo se verifica |
@@ -37,6 +39,12 @@ La especificación oficial está en [actividad_Inicial.md](./actividad_Inicial.m
 │   ├── commits-y-pull-requests.md
 │   └── guia-de-refactorizacion.md
 ├── 05-integrantes/
+│   ├── README.md                              Índice de estudio del equipo
+│   ├── guia-comun.md                          Promesas, contextos e integración
+│   ├── integrante-1/                          Shell/instalación, caché/API y defensa
+│   ├── integrante-2/                          IndexedDB, Outbox/bandeja y defensa
+│   ├── integrante-3/                          Sync, hardware y defensa
+│   ├── integrante-4/                          Recepción, detalle/taller y defensa
 │   ├── responsabilidades-y-dependencias.md
 │   ├── integrante-1-app-shell-y-cache.md
 │   ├── integrante-2-persistencia-y-outbox.md
@@ -85,6 +93,16 @@ La especificación oficial está en [actividad_Inicial.md](./actividad_Inicial.m
 | [guia-de-refactorizacion](./04-proceso/guia-de-refactorizacion.md) | Cómo regresar a un módulo ya integrado sin romper contratos, IndexedDB ni la caché del SW. |
 
 ### 05 · Integrantes
+
+Las subcarpetas explican la implementación actual. Los documentos de tareas conservan la planificación y ejemplos de las etapas de construcción.
+
+| Manual de estudio | Contenido |
+|---|---|
+| [Índice y guía común](./05-integrantes/README.md) | Ruta de lectura, vocabulario y conexión entre módulos |
+| [Integrante 1](./05-integrantes/integrante-1/README.md) | Inventario de archivos, shell, instalación, router, TTL/FIFO, API, pruebas y defensa |
+| [Integrante 2](./05-integrantes/integrante-2/README.md) | Inventario, esquema, transacciones, RN-07, Outbox, bandeja y defensa |
+| [Integrante 3](./05-integrantes/integrante-3/README.md) | Inventario, POST, sync, mensajes, prepermiso, cámara, GPS y pruebas físicas |
+| [Integrante 4](./05-integrantes/integrante-4/README.md) | Inventario, dominio, folio validado, asistente, movimientos, métricas y defensa |
 
 | Documento | Contenido |
 |---|---|

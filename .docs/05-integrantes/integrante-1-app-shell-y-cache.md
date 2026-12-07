@@ -1,5 +1,7 @@
 # Integrante 1 · Arquitectura base, Cache API e instalabilidad
 
+> **Para estudiar el código integrado:** consulta la [ruta detallada del integrante 1](./integrante-1/README.md), con inventario de archivos, explicación del flujo, ejercicios y defensa. Este documento conserva las tareas y ejemplos de construcción; algunos ejemplos describen etapas anteriores a la integración final.
+
 > **De la actividad:** "Diseño del *App Shell* responsivo, configuración de `manifest.json` (con detección y guía manual para iOS), estrategias de caché diferenciadas (`Cache First` con TTL para catálogo de tarifas/refacciones y `Network First` para estatus de órdenes) y control de cuota FIFO."
 
 Eres la base sobre la que trabajan los demás: si el shell, el Service Worker o el despliegue fallan, nadie puede probar en el teléfono. Por eso tus primeras tareas van **antes** que las de todos.

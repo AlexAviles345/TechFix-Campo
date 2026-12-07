@@ -1,5 +1,7 @@
 # Integrante 2 · Motor de persistencia (IndexedDB + Outbox multi-store)
 
+> **Para estudiar el código integrado:** consulta la [ruta detallada del integrante 2](./integrante-2/README.md), con inventario de archivos, transacciones, Outbox, ejercicios y defensa. Este documento conserva las tareas y ejemplos de construcción; para el comportamiento actual sigue las funciones enlazadas en el manual.
+
 > **De la actividad:** "Diseño del mini-wrapper promisificado con múltiples *Object Stores* (`catalogo_servicios`, `clientes_frecuentes`, `outbox_ordenes`, `bitacora_taller`) y gestión de ciclo de vida de transacciones (`pendiente`, `sincronizado`, `rechazado`)."
 
 Eres el dueño de **los datos**. Si una orden se pierde, se duplica o se puede editar después de sincronizarse, es tu módulo el que falló. Tu código corre en dos contextos (ventana y Service Worker), así que `db-helper.js` debe ser **worker-safe**.

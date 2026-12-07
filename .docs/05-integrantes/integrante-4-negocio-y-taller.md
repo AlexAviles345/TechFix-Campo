@@ -1,5 +1,7 @@
 # Integrante 4 · Lógica de negocio, cotizador y panel de taller
 
+> **Para estudiar el código integrado:** consulta la [ruta detallada del integrante 4](./integrante-4/README.md), con inventario de archivos, recepción, detalle/taller, pruebas y defensa. Este documento conserva las tareas y ejemplos de construcción; el flujo actual valida un borrador antes de generar el folio, como explica el manual.
+
 > **De la actividad:** "Implementación del motor de reglas de cotización (mano de obra + refacciones + cálculo de anticipos/garantías), flujo de cambio de estatus de reparación y tablero de métricas de tiempos de atención y fallas recurrentes."
 
 Eres quien convierte los módulos técnicos de los demás en **el sistema que usa el técnico**. Tu código de `domain/` son funciones puras (sin DOM, sin IndexedDB, sin `fetch`): reciben datos y regresan resultados. Eso te permite probarlas desde la consola desde el primer día, sin esperar a nadie, y explicarlas con claridad en el interrogatorio.
