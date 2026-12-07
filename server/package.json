@@ -8,7 +8,7 @@
     "start": "node --env-file=.env src/index.js",
     "dev": "node --watch --env-file=.env src/index.js",
     "test": "node --test --test-concurrency=1 test/api.catalogos.test.js test/api.ordenes.test.js test/api.taller.test.js",
-    "test:pwa": "node --test test/pwa.catalogos.test.js test/pwa.negocio.test.js test/pwa.historial.test.js test/pwa.recepcion.test.js",
+    "test:pwa": "node --test test/pwa.catalogos.test.js test/pwa.negocio.test.js test/pwa.historial.test.js test/pwa.recepcion.test.js test/pwa.orden.test.js",
     "test:mysql": "node --env-file=.env scripts/probar-mysql.js",
     "check:async": "node scripts/verificar-asincronia.js"
   },

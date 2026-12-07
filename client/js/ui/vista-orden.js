@@ -32,6 +32,7 @@ const VistaOrden = (function () {
   let movimientos = [];
   let tecnicos = [];
   let guardando = false;
+  const cambiosPendientes = new Map();   // reintentos por folio con el mismo UUID y datos
 
   // ---------- Utilidades ----------
 
@@ -104,14 +105,15 @@ const VistaOrden = (function () {
   function cargar() {
     const actual = ++generacion;
     const folio = folioActual;
-    mostrarMensaje('Cargando orden…');
+    if (!orden) mostrarMensaje('Cargando orden…');
 
     return DBHelper.obtener(CONFIG.STORES.ORDENES, folio)
       .then(function (local) {
         if (local) return { orden: local, desdeServidor: false };
         // No está en este teléfono: Network First (sin red, la copia del historial en caché).
         return ApiClient.obtenerOrden(folio).then(function (remota) {
-          return { orden: remota, desdeServidor: true };
+          return { orden: Object.assign({}, remota, { estatusSync: 'sincronizado', motivoRechazo: null,
+            fechaSincronizacion: remota.fechaRegistroServidor || Date.now() }), desdeServidor: true };
         });
       })
       .then(function (resultado) {
@@ -161,6 +163,9 @@ const VistaOrden = (function () {
 
   function renderizar() {
     if (!vista || !orden) return;
+    const borrador = vista.datos;
+    vista.datos = null;
+    vista.formulario = null;
     vista.titulo.textContent = 'Orden ' + orden.folioOrden;
     vista.cuerpo.replaceChildren(
       seccionEncabezado(),
@@ -168,6 +173,10 @@ const VistaOrden = (function () {
       seccionRecepcion(),
       seccionHistorial()
     );
+    if (borrador && !guardando && !cambiosPendientes.has(folioActual) &&
+        orden.estatusSync !== 'rechazado' && Estatus.siguiente(orden.estatusReparacion) === borrador.nuevoEstatus) {
+      mostrarFormulario(borrador.nuevoEstatus, borrador);
+    }
   }
 
   function seccionEncabezado() {
@@ -206,6 +215,16 @@ const VistaOrden = (function () {
     });
     seccion.append(pasos);
 
+    const pendiente = cambiosPendientes.get(folioActual);
+    if (pendiente) {
+      seccion.append(elemento('p', 'orden__nota', 'Cambio a "' + etiquetaEstatus(pendiente.movimiento.estatusNuevo) +
+        '" pendiente de guardarse en este teléfono. Se conservan el pago, la nota y el identificador para reintentar.'));
+      const reintentar = boton(guardando ? 'Guardando cambio…' : 'Reintentar cambio', function () { return guardarCambio(pendiente); });
+      reintentar.disabled = guardando;
+      seccion.append(reintentar);
+      return seccion;
+    }
+
     const siguiente = Estatus.siguiente(orden.estatusReparacion);
     if (!siguiente) {
       seccion.append(elemento('p', 'orden__nota', 'Orden entregada. Ya no admite cambios de estatus.'));
@@ -220,14 +239,17 @@ const VistaOrden = (function () {
 
     const formulario = elemento('div', 'orden__cambio');
     vista.formulario = formulario;
-    formulario.append(boton('Avanzar a "' + etiquetaEstatus(siguiente) + '"', function () {
+    const avanzar = boton('Avanzar a "' + etiquetaEstatus(siguiente) + '"', function () {
       mostrarFormulario(siguiente);
-    }));
+    });
+    avanzar.disabled = guardando;
+    formulario.append(avanzar);
     seccion.append(formulario);
     return seccion;
   }
 
-  function mostrarFormulario(nuevoEstatus) {
+  function mostrarFormulario(nuevoEstatus, borrador) {
+    if (guardando || cambiosPendientes.has(folioActual) || !vista) return;
     const formulario = vista.formulario;
     const controles = [elemento('h4', 'orden__subtitulo', 'Cambiar a "' + etiquetaEstatus(nuevoEstatus) + '"')];
     const datos = {};
@@ -273,10 +295,20 @@ const VistaOrden = (function () {
     datos.error = error;
 
     const acciones = elemento('div', 'orden__acciones');
-    const confirmar = boton('Confirmar cambio', function () { registrarCambio(nuevoEstatus, datos, confirmar); });
-    acciones.append(boton('Cancelar', renderizar, true), confirmar);
+    const confirmar = boton('Confirmar cambio', function () { return registrarCambio(nuevoEstatus, datos); });
+    acciones.append(boton('Cancelar', function () { vista.datos = null; renderizar(); }, true), confirmar);
     controles.push(error, acciones);
     formulario.replaceChildren.apply(formulario, controles);
+    if (borrador) {
+      datos.nota.value = borrador.nota.value;
+      if (datos.pago) {
+        datos.pago.value = borrador.pago.value;
+        datos.prueba.checked = borrador.prueba.checked;
+        datos.observaciones.value = borrador.observaciones.value;
+      }
+    }
+    datos.nuevoEstatus = nuevoEstatus;
+    vista.datos = datos;
   }
 
   function construirMovimiento(nuevoEstatus, datos, ahora) {
@@ -304,27 +336,26 @@ const VistaOrden = (function () {
 
   // La copia que vino de la API se guarda como 'sincronizado' para que
   // OutboxService.registrarCambioEstatus la encuentre en outbox_ordenes.
-  function asegurarOrdenLocal() {
-    if (!desdeServidor) return Promise.resolve();
-    const copia = JSON.parse(JSON.stringify(orden));
-    copia.estatusSync = 'sincronizado';
-    copia.motivoRechazo = null;
-    copia.fechaSincronizacion = copia.fechaRegistroServidor || Date.now();
-    return DBHelper.guardar(CONFIG.STORES.ORDENES, copia).then(function () { desdeServidor = false; });
+  function asegurarOrdenLocal(intento) {
+    if (intento.desdeServidor) return DBHelper.incorporarOrdenServidor(intento.orden);
+    return DBHelper.obtener(CONFIG.STORES.ORDENES, intento.movimiento.folioOrden).then(function (local) {
+      if (!local) throw new Error('La orden no está guardada en este teléfono.');
+      return local;
+    });
   }
 
-  function textoResultado(registro, nuevoEstatus) {
+  function textoResultado(registro, nuevoEstatus, folio) {
     const destino = '"' + etiquetaEstatus(nuevoEstatus) + '"';
     if (registro.estatusSync === 'sincronizado') {
-      return { texto: 'Orden ' + orden.folioOrden + ' actualizada a ' + destino + '.', tipo: 'exito' };
+      return { texto: 'Orden ' + folio + ' actualizada a ' + destino + '.', tipo: 'exito' };
     }
     if (registro.estatusSync === 'rechazado') {
-      return { texto: 'El servidor rechazó el cambio a ' + destino + '. Revisa el motivo en el historial.', tipo: 'error' };
+      return { texto: 'El servidor rechazó el cambio de la orden ' + folio + ' a ' + destino + '. Revisa el motivo en el historial.', tipo: 'error' };
     }
-    return { texto: 'Cambio a ' + destino + ' guardado sin conexión; se enviará automáticamente.', tipo: 'aviso' };
+    return { texto: 'Cambio de la orden ' + folio + ' a ' + destino + ' guardado sin conexión; se enviará automáticamente.', tipo: 'aviso' };
   }
 
-  function registrarCambio(nuevoEstatus, datos, botonConfirmar) {
+  function registrarCambio(nuevoEstatus, datos) {
     if (guardando || !orden) return Promise.resolve();
     const movimiento = construirMovimiento(nuevoEstatus, datos, Date.now());
 
@@ -336,27 +367,50 @@ const VistaOrden = (function () {
       return Promise.resolve();
     }
 
-    // Antes de cualquier promesa: un doble toque no crea dos movimientos.
+    const intento = cambiosPendientes.get(movimiento.folioOrden) || {
+      movimiento: movimiento, orden: JSON.parse(JSON.stringify(orden)), desdeServidor: desdeServidor
+    };
+    cambiosPendientes.set(movimiento.folioOrden, intento);
+    return guardarCambio(intento);
+  }
+
+  function guardarCambio(intento) {
+    if (guardando) return Promise.resolve();
+    const movimiento = intento.movimiento;
+    const folio = movimiento.folioOrden;
     guardando = true;
-    botonConfirmar.disabled = true;
-    botonConfirmar.textContent = 'Guardando…';
-    datos.error.hidden = true;
+    if (vista) renderizar();
     UI.cargando('Guardando cambio de estatus…');
 
-    return asegurarOrdenLocal()
-      .then(function () { return OutboxService.registrarCambioEstatus(movimiento); })
+    return DBHelper.obtener(CONFIG.STORES.BITACORA, movimiento.idMovimiento)
+      .then(function (existente) {
+        if (existente) return { idMovimiento: existente.idMovimiento, estatusSync: existente.estatusSync };
+        return asegurarOrdenLocal(intento).then(function (local) {
+          const validacion = Estatus.validarTransicion(local, movimiento.estatusNuevo, movimiento);
+          if (!validacion.valida) {
+            const error = new Error('La orden cambió mientras se consultaba. ' + validacion.mensaje);
+            error.codigo = 'TRANSICION_LOCAL_CAMBIO';
+            throw error;
+          }
+          return OutboxService.registrarCambioEstatus(movimiento);
+        });
+      })
       .then(function (registro) {
-        const aviso = textoResultado(registro, nuevoEstatus);
+        cambiosPendientes.delete(folio);
+        const aviso = textoResultado(registro, movimiento.estatusNuevo, folio);
         UI.toast(aviso.texto, aviso.tipo);
       })
       .catch(function (error) {
-        UI.toast('No se pudo guardar el cambio de estatus: ' +
+        if (error && error.codigo === 'TRANSICION_LOCAL_CAMBIO') cambiosPendientes.delete(folio);
+        UI.toast('No se pudo guardar el cambio de estatus de ' + folio + ': ' +
           (error && error.message ? error.message : 'error desconocido') + '.', 'error');
       })
       .finally(function () {
         guardando = false;
         UI.listo();
-        if (vista) cargar();   // recarga la orden y el historial desde IndexedDB
+        if (!vista) return;
+        if (folioActual === folio) return cargar();
+        renderizar();   // otro folio: conserva el formulario y sus datos
       });
   }
 
@@ -503,7 +557,7 @@ const VistaOrden = (function () {
     cuerpo.setAttribute('aria-live', 'polite');
     seccion.append(enlace, titulo, cuerpo);
     contenedor.replaceChildren(seccion);
-    vista = { titulo: titulo, cuerpo: cuerpo, formulario: null };
+    vista = { titulo: titulo, cuerpo: cuerpo, formulario: null, datos: null };
 
     if (!folioActual) {
       mostrarMensaje('Falta el folio de la orden.');
@@ -520,5 +574,6 @@ const VistaOrden = (function () {
     desdeServidor = false;
   }
 
-  return { montar: montar, desmontar: desmontar, refrescar: function () { return vista ? cargar() : Promise.resolve(); } };
+  return { montar: montar, desmontar: desmontar,
+    refrescar: function () { return vista && !guardando ? cargar() : Promise.resolve(); } };
 })();

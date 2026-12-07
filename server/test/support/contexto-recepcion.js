@@ -115,4 +115,4 @@ function pendiente() {
   return { promesa, resolver, rechazar };
 }
 
-module.exports = { cargar, vaciar, pendiente };
+module.exports = { cargar, vaciar, pendiente, Nodo };

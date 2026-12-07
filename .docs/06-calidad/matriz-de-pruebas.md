@@ -68,6 +68,15 @@ quedan en las pruebas de dispositivos; no se usa MySQL de producción.
 
 ### Matriz técnica
 
+T4.5 (PR #57) añade seis regresiones en `test/pwa.orden.test.js`, incluidas en
+`npm run test:pwa`: orden remota sincronizada/RN-07, bloqueo de entrega RN-06,
+guardado que termina en otra vista, reintento con UUID y datos originales,
+conservación del formulario al refrescar e importación sin sobrescribir cambios
+locales. La prueba de navegador usa API Express con repositorios en memoria e
+IndexedDB/Outbox reales; comprueba también pagos en centavos, HTTP 201/200/422,
+entrega offline, recarga y sincronización posterior. No reemplaza las pruebas
+físicas Android/iOS ni modifica MySQL de producción.
+
 | ID | Qué | Cómo | Esperado |
 |---|---|---|---|
 | T-01 | App Shell offline | Network → Offline → recargar | La app carga completa |
