@@ -98,10 +98,20 @@ test('Recepción: conserva fotos y ubicación al volver de otra vista y valida e
   h.componentes.ubicacion.alCambiar({ metodo: 'manual', referenciaManual: { calle: 'Uno', colonia: 'Centro' } });
   h.vista.desmontar(); h.vista.montar(h.raiz); await vaciar();
   assert.match(h.raiz.textContent, /Ubicación registrada: Dirección manual: Uno, Centro/);
-  await h.boton('Siguiente').emitir('click'); await h.boton('Siguiente').emitir('click');
-  assert.match(h.raiz.textContent, /Resumen de la recepción/);
+  // T4.4: el paso 5 exige al menos un servicio del catálogo antes del resumen.
+  h.db.obtenerTodos = store => Promise.resolve(store === 'catalogo_servicios'
+    ? [{ codigoServicio: 'SRV-1', descripcion: 'Diagnóstico', costoManoObra: 350, costoRefaccionBase: 0, tiempoEstimadoHoras: 1, aplicaGarantia: true }]
+    : h.db.clientes);
+  await h.boton('Siguiente').emitir('click'); await vaciar();
+  await h.boton('Siguiente').emitir('click');
   assert.match(h.raiz.textContent, /Agrega al menos un servicio/);
+  await h.boton('Agregar').emitir('click');
+  await h.boton('Siguiente').emitir('click');
+  assert.match(h.raiz.textContent, /Resumen de la recepción/);
+  assert.match(h.raiz.textContent, /La orden está completa/);
+  h.boton('Confirmar recepción');
   await h.boton('Atrás').emitir('click'); await h.boton('Atrás').emitir('click'); await h.boton('Atrás').emitir('click');
+  assert.match(h.clase('recepcion__progreso').textContent, /Evidencia/);
   assert.equal(h.componentes.evidencia.fotos.length, 1);
   assert.ok(h.componentes.camaraApagada > 0);
 });
