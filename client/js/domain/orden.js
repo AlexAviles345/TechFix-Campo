@@ -52,8 +52,8 @@ const Orden = (function () {
   //   ahoraMs                     // opcional (pruebas); por defecto Date.now()
   // }
   // La cotización se recalcula aquí desde el catálogo: nunca se confía en totales capturados.
-  // No valida: eso lo hace ReglasNegocio.validarOrdenCompleta() sobre el resultado.
-  function crear(datosAsistente) {
+  // El resumen usa un borrador sin folio; crear() valida antes de asignarlo.
+  function preparar(datosAsistente) {
     const datos = datosAsistente || {};
     const ahoraMs = datos.ahoraMs === undefined ? Date.now() : datos.ahoraMs;
     const esGarantia = Boolean(datos.garantia && datos.garantia.esGarantia);
@@ -65,7 +65,7 @@ const Orden = (function () {
     const saldoCentavos = Math.round(cotizacion.costoTotal * 100) - Math.round(anticipoPagado * 100);
 
     return {
-      folioOrden: generarFolio(ahoraMs),
+      folioOrden: null,
       idCliente: cliente ? cliente.idCliente : null,
       cliente: cliente,
       idTecnicoAsignado: datos.idTecnicoAsignado || null,
@@ -90,8 +90,22 @@ const Orden = (function () {
     };
   }
 
+  function crear(datosAsistente) {
+    const orden = preparar(datosAsistente);
+    const validacion = ReglasNegocio.validarBorrador(orden);
+    if (!validacion.valida) {
+      const error = new Error(validacion.errores.join(' '));
+      error.codigo = 'RECEPCION_INVALIDA';
+      error.errores = validacion.errores;
+      throw error;
+    }
+    orden.folioOrden = generarFolio(orden.fechaRecepcion);
+    return orden;
+  }
+
   return {
     generarFolio: generarFolio,
+    preparar: preparar,
     crear: crear
   };
 })();

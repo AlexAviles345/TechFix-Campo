@@ -61,6 +61,34 @@ Al modificar un recurso del App Shell:
 
 Los métodos distintos de GET no se guardan en Cache API. Las órdenes y movimientos pendientes se conservan en IndexedDB y se envían mediante el Outbox y Background Sync, con respaldo en navegadores sin esa API. La limpieza FIFO del historial no borra esas transacciones. El [modelo de datos](.docs/02-arquitectura/modelo-de-datos.md) describe los cuatro Object Stores, índices y transacciones.
 
+## Esquema de Object Stores
+
+La base local es `techfix-campo-db`, versión `1`. `DBHelper.abrirDB()` crea sus cuatro stores e índices en `onupgradeneeded`. Los índices no son únicos; las claves primarias identifican cada registro sin autoincremento.
+
+| Object Store | Clave primaria (`keyPath`) | Índices | Contenido y uso offline |
+|---|---|---|---|
+| `catalogo_servicios` | `codigoServicio` | Ninguno | Tarifas y refacciones para el cotizador. La hidratación reemplaza el catálogo en una sola transacción. |
+| `clientes_frecuentes` | `idCliente` | `por_telefono` → `telefono` | Clientes descargados y capturados en campo. Se actualizan por clave sin borrar clientes locales. |
+| `outbox_ordenes` | `folioOrden` | `por_estatusSync` → `estatusSync`; `por_numeroSerie` → `equipo.numeroSerie` | Recepciones con cliente, equipo, fotos JPEG comprimidas, cotización y ubicación. El folio se asigna después de validar la recepción. |
+| `bitacora_taller` | `idMovimiento` | `por_folio` → `folioOrden`; `por_numeroSerie` → `numeroSerie`; `por_estatusSync` → `estatusSync` | Movimientos de reparación y entregas descargadas para consultar garantías por número de serie. |
+
+Los técnicos se conservan en Cache API con TTL de 24 horas; no requieren un quinto store. El equipo viaja dentro de la orden. Cada movimiento usa su propia clave para que un reintento de envío no duplique el cambio en el servidor.
+
+`guardarOrdenNueva()` escribe la orden y su cliente dentro de una transacción `readwrite` sobre `outbox_ordenes` y `clientes_frecuentes`. `registrarMovimiento()` escribe el movimiento y actualiza el estado operativo en una transacción sobre `bitacora_taller` y `outbox_ordenes`, respetando RN-07. `reemplazarTodos()` ejecuta `clear` y los `put` del catálogo dentro de la misma transacción: si falla, se conserva el catálogo anterior. Las promesas se resuelven en `tx.oncomplete`, y se rechazan en `tx.onerror` o `tx.onabort`; el éxito de un `put` aislado todavía no confirma toda la operación.
+
+Las órdenes y movimientos pasan por `pendiente`, `sincronizado` o `rechazado`. Un fallo de red conserva el registro pendiente; un envío correcto lo marca sincronizado y un rechazo definitivo de la API conserva su motivo para mostrarlo. Las órdenes se envían antes que sus movimientos. Las fotos, serie y coordenadas originales de una recepción sincronizada quedan protegidas; los cambios de estatus se encolan como movimientos nuevos.
+
+### Comprobar persistencia al reiniciar
+
+Esta comprobación se hace en un perfil de prueba, sin borrar sus datos entre pasos:
+
+1. Abrir la PWA con red y esperar a que termine la hidratación de catálogos y clientes.
+2. Activar Offline, completar una recepción y anotar su folio. Verificar en DevTools → Application → IndexedDB que la orden esté `pendiente` en `outbox_ordenes`, con su cliente en `clientes_frecuentes`.
+3. Cerrar todas las ventanas de ese perfil y volver a abrir la PWA con el mismo perfil, todavía sin conexión. Comprobar que el catálogo, el cliente, la orden y sus fotos siguen disponibles y que el folio y el estado pendiente no cambiaron.
+4. Recuperar la conexión y comprobar el envío de la misma orden. En navegadores sin Background Sync, reabrir la app para activar el respaldo. Esta prueba de persistencia no sustituye la prueba física de sincronización con la app cerrada.
+
+El esquema detallado y los atributos están en el [modelo de datos](.docs/02-arquitectura/modelo-de-datos.md); los resultados de reinicio en navegador y las pruebas físicas se registran en [calidad](.docs/06-calidad/pruebas-en-dispositivos.md).
+
 ## Verificación
 
 Desde `server/`:

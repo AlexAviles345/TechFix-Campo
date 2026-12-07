@@ -223,14 +223,14 @@ const ReglasNegocio = (function () {
 
   // Ejecuta todas las validaciones y regresa TODOS los errores juntos,
   // para que el resumen del paso 6 los muestre de una vez. → { valida, errores }
-  function validarOrdenCompleta(orden) {
+  function validarRecepcion(orden, requiereFolio) {
     const errores = [];
     if (!orden || typeof orden !== 'object') {
       return { valida: false, errores: ['No hay datos de la orden.'] };
     }
 
     // Datos que arma Orden.crear(); si fallan, la orden se generó mal (no es error de captura).
-    const generadaCorrectamente = esTextoConContenido(orden.folioOrden) &&
+    const generadaCorrectamente = (!requiereFolio || esTextoConContenido(orden.folioOrden)) &&
       typeof orden.esGarantia === 'boolean' &&
       orden.estatusReparacion === 'recibido' &&
       esNumero(orden.fechaRecepcion);
@@ -253,6 +253,14 @@ const ReglasNegocio = (function () {
     return { valida: errores.length === 0, errores: errores };
   }
 
+  function validarBorrador(orden) {
+    return validarRecepcion(orden, false);
+  }
+
+  function validarOrdenCompleta(orden) {
+    return validarRecepcion(orden, true);
+  }
+
   // RN-07: la recepción sincronizada es evidencia de auditoría y ya no se edita.
   function esRecepcionEditable(orden) {
     return Boolean(orden) && orden.estatusSync !== 'sincronizado';
@@ -262,6 +270,7 @@ const ReglasNegocio = (function () {
     validarEvidencia: validarEvidencia,
     determinarGarantia: determinarGarantia,
     validarUbicacion: validarUbicacion,
+    validarBorrador: validarBorrador,
     validarOrdenCompleta: validarOrdenCompleta,
     esRecepcionEditable: esRecepcionEditable
   };

@@ -1,0 +1,194 @@
+{
+  "fechaUTC": "2026-12-07T03:10:41.270Z",
+  "zonaHoraria": "America/Mexico_City",
+  "revision": "83176c7d301bfbf4edc0b8363e993044cb7b4872",
+  "hashes": {
+    "client/sw.js": "3a809b79955e4adf39fbe40daae35538bf09716b2992c05c71a7c0e0ace77777",
+    "client/js/domain/reglas-negocio.js": "22018f3c2e62780a4b04382f4aedb888d8a8b81b0df20abbceaa580649daac73",
+    "client/js/domain/orden.js": "5e1515ea3e339c2356678692b77ffd419d2ee1937291a5e356ec1d8ef6197e07",
+    "client/js/ui/vista-recepcion.js": "40c1ed38e7cd531703b9a72f72bebe6cf5f42c88ff5009227a0dc3d80504e183"
+  },
+  "navegador": "158.0.4370.61",
+  "playwright": "1.65.2",
+  "entorno": "API Express en memoria; SW/IndexedDB/Outbox reales; servidores apagados y navegador offline tras preparar datos",
+  "hardware": "Cámara simulada 1920x1080; GPS y denegación de permiso simulados; no valida indicadores físicos Android/iOS",
+  "aprobados": 21,
+  "totalEsperado": 21,
+  "completa": true,
+  "erroresJavaScript": [],
+  "persistencia": {
+    "resultado": "aprobado",
+    "cierreTotalNavegador": true,
+    "mismoPerfil": true,
+    "offline": true,
+    "servidoresApagados": true,
+    "stores": [
+      {
+        "store": "catalogo_servicios",
+        "registros": 8
+      },
+      {
+        "store": "clientes_frecuentes",
+        "registros": 3
+      },
+      {
+        "store": "outbox_ordenes",
+        "registros": 4
+      },
+      {
+        "store": "bitacora_taller",
+        "registros": 5
+      }
+    ],
+    "detalle": "Los cuatro stores conservan todos sus registros, fotos y folios; la PWA y su bandeja abren sin conexión después de reiniciar el navegador."
+  },
+  "casos": [
+    {
+      "id": "P-01",
+      "resultado": "aprobado",
+      "offline": true,
+      "servidoresApagados": true,
+      "detalle": "Sin fotos bloquea con el mensaje de RN-01."
+    },
+    {
+      "id": "P-02",
+      "resultado": "aprobado",
+      "offline": true,
+      "servidoresApagados": true,
+      "detalle": "Con tres fotos desaparece el control de captura; repetir una foto no agrega otra."
+    },
+    {
+      "id": "P-03",
+      "resultado": "aprobado",
+      "offline": true,
+      "servidoresApagados": true,
+      "detalle": "La tarjeta aparece antes de llamar a getUserMedia."
+    },
+    {
+      "id": "P-04",
+      "resultado": "aprobado",
+      "offline": true,
+      "servidoresApagados": true,
+      "detalle": "Cámara simulada 1920×1080; canvas JPEG calidad 0.7; tres fotos guardadas en IndexedDB a 800×450."
+    },
+    {
+      "id": "P-05",
+      "resultado": "aprobado",
+      "offline": true,
+      "servidoresApagados": true,
+      "detalle": "Las pistas simuladas terminan. El indicador físico del sistema corresponde a T3.7."
+    },
+    {
+      "id": "P-06",
+      "resultado": "aprobado",
+      "offline": true,
+      "servidoresApagados": true,
+      "detalle": "GPS cercano con precisión 10 m se guarda sin alerta."
+    },
+    {
+      "id": "P-07",
+      "resultado": "aprobado",
+      "offline": true,
+      "servidoresApagados": true,
+      "detalle": "GPS a más de 200 m con precisión 10 m bloqueó sin nota; guardó alerta y nota al completarla."
+    },
+    {
+      "id": "P-08",
+      "resultado": "aprobado",
+      "offline": true,
+      "servidoresApagados": true,
+      "detalle": "Precisión 80 m ofrece Reintentar/Plan B sin marcar discrepancia."
+    },
+    {
+      "id": "P-09",
+      "resultado": "aprobado",
+      "offline": true,
+      "servidoresApagados": true,
+      "detalle": "Permiso negado mediante CDP; Plan B calle/colonia permite guardar la orden offline."
+    },
+    {
+      "id": "P-10",
+      "resultado": "aprobado",
+      "offline": true,
+      "servidoresApagados": true,
+      "detalle": "En taller salta ubicación y presenta cinco pasos."
+    },
+    {
+      "id": "P-11",
+      "resultado": "aprobado",
+      "offline": true,
+      "servidoresApagados": true,
+      "detalle": "Entrega de hace 10 días activa garantía, folio de origen y mano de obra cero."
+    },
+    {
+      "id": "P-12",
+      "resultado": "aprobado",
+      "offline": true,
+      "servidoresApagados": true,
+      "detalle": "Entrega de hace 31 días no activa garantía."
+    },
+    {
+      "id": "P-13",
+      "resultado": "aprobado",
+      "offline": true,
+      "servidoresApagados": true,
+      "detalle": "Servicio fixture $1,500 exactos sin anticipo obligatorio."
+    },
+    {
+      "id": "P-14",
+      "resultado": "aprobado",
+      "offline": true,
+      "servidoresApagados": true,
+      "detalle": "Total $1,650 y anticipo $400 bloqueados; mínimo $495."
+    },
+    {
+      "id": "P-15",
+      "resultado": "aprobado",
+      "offline": true,
+      "servidoresApagados": true,
+      "detalle": "En garantía el total de refacciones es $2,000 (>1500), sin exigir anticipo."
+    },
+    {
+      "id": "P-16",
+      "resultado": "aprobado",
+      "offline": true,
+      "servidoresApagados": true,
+      "detalle": "Tarifas y totales solo lectura; buscador y anticipo son controles de captura cuando corresponden."
+    },
+    {
+      "id": "P-17",
+      "resultado": "aprobado",
+      "offline": true,
+      "servidoresApagados": true,
+      "detalle": "Pago parcial bloqueado: faltan $155 de saldo."
+    },
+    {
+      "id": "P-18",
+      "resultado": "aprobado",
+      "offline": true,
+      "servidoresApagados": true,
+      "detalle": "Saldo liquidado sin prueba funcional confirmada bloquea la entrega."
+    },
+    {
+      "id": "P-19",
+      "resultado": "aprobado",
+      "offline": true,
+      "servidoresApagados": true,
+      "detalle": "Solo ofrece diagnóstico y el dominio rechaza recibido → reparado."
+    },
+    {
+      "id": "P-20",
+      "resultado": "aprobado",
+      "offline": true,
+      "servidoresApagados": true,
+      "detalle": "Recepción sincronizada de solo lectura y actualizarOrden rechaza con RN-07."
+    },
+    {
+      "id": "P-21",
+      "resultado": "aprobado",
+      "offline": true,
+      "servidoresApagados": true,
+      "detalle": "Movimiento nuevo pendiente; recepción intacta y orden sincronizada con estatus operativo actualizado."
+    }
+  ]
+}
