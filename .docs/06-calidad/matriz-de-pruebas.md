@@ -44,21 +44,27 @@ Responsable de ejecutarla: Integrante 4 (T4.7). Cada fila se prueba **offline** 
 
 ## Pruebas técnicas (DevTools)
 
-### Regresiones del asistente (T4.3, PR #55)
+### Regresiones del asistente (T4.3/T4.4, PR #55 y #56)
 
-Desde `server/`, `npm run test:pwa` incluye seis pruebas en
+Desde `server/`, `npm run test:pwa` incluye trece pruebas en
 `test/pwa.recepcion.test.js` sobre la vista y los módulos de dominio reales.
 Cubren fallo y reintento del historial de garantía, cambio de serie mientras se
 consulta, consultas simultáneas, descarte con promesas pendientes, hidratación
 inicial de clientes y conservación de fotos/ubicación al cambiar de vista.
+La cotización cubre umbral exacto, mínimo y saldo del anticipo, garantía y tarifas
+actualizadas. La confirmación cubre doble toque, bloqueo de edición, revisión
+final de garantía, confirmación adicional si cambió el precio y reintento con
+el mismo folio tras fallar IndexedDB, incluso después de cambiar de vista.
 El DOM y los componentes de hardware se sustituyen en esas pruebas; no validan
 el comportamiento de un teléfono físico.
 
 En navegador Chromium/Edge se comprobaron además los pasos 1–4 y 6 con datos
 semilla, cámara de prueba y GPS simulado: pre-permiso, captura JPEG y apagado,
 nota por discrepancia, resumen, salto de ubicación para taller y recarga offline.
-El paso 5 y el envío de la orden corresponden a T4.4; Android/iOS físicos quedan
-en las pruebas de dispositivos.
+T4.4 añade el paso 5 y el envío con la API Express y repositorios en memoria,
+IndexedDB y Outbox reales: respuesta 201, reintento idempotente 200 después de
+fallo local, rechazo 422 y guardado pendiente sin conexión. Android/iOS físicos
+quedan en las pruebas de dispositivos; no se usa MySQL de producción.
 
 ### Matriz técnica
 

@@ -32,6 +32,14 @@ function cargar(opciones) {
   const ajustes = opciones || {};
   const raiz = new Nodo('main');
   const avisos = [];
+  const envios = [];
+  const rutas = [];
+  const outbox = {
+    registrarOrden: orden => {
+      envios.push(JSON.parse(JSON.stringify(orden)));
+      return Promise.resolve({ folio: orden.folioOrden, estatusSync: 'pendiente' });
+    }
+  };
   const componentes = { evidencia: null, ubicacion: null, camaraApagada: 0 };
   const db = {
     clientes: [],
@@ -53,8 +61,9 @@ function cargar(opciones) {
     },
     window: { scrollTo() {}, confirm: () => true, addEventListener() {}, matchMedia: () => ({ matches: false }) },
     navigator: { onLine: true, userAgent: 'Chromium' },
-    DBHelper: db, ApiClient: api,
-    UI: { moneda: n => '$' + n.toFixed(2), toast: texto => avisos.push(texto) },
+    DBHelper: db, ApiClient: api, OutboxService: outbox,
+    Router: { ir: ruta => rutas.push(ruta) },
+    UI: { moneda: n => '$' + n.toFixed(2), toast: texto => avisos.push(texto), cargando() {}, listo() {} },
     PasoEvidencia: {
       montar: (nodo, config) => { componentes.evidencia = config; },
       desmontar: () => { componentes.camaraApagada++; }
@@ -78,7 +87,7 @@ function cargar(opciones) {
     return nodo;
   }
   const h = {
-    vista, raiz, db, api, avisos, componentes,
+    vista, raiz, db, api, avisos, componentes, outbox, envios, rutas,
     campo: id => buscar(n => n.id === id),
     clase: clase => buscar(n => n.className.split(' ').includes(clase)),
     boton: texto => buscar(n => n.tagName === 'button' && n.textContent === texto),
