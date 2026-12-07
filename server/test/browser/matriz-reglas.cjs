@@ -23,8 +23,10 @@ function cerrar(server) {
 }
 async function caso(id, comprobar) {
   try {
+    assert.equal(await page.evaluate(() => navigator.onLine), false, 'Cada caso se ejecuta offline.');
+    assert.ok(api && web && !api.listening && !web.listening, 'Los servidores deben estar apagados.');
     const detalle = await comprobar();
-    casos.push({ id, resultado: 'aprobado', detalle });
+    casos.push({ id, resultado: 'aprobado', offline: true, servidoresApagados: true, detalle });
     console.log(id + ' OK: ' + detalle);
   } catch (error) {
     casos.push({ id, resultado: 'fallo', detalle: error.message });
@@ -127,7 +129,20 @@ async function ejecutar() {
   await page.goto(url);
   await page.waitForFunction(() => !!navigator.serviceWorker.controller);
   await page.evaluate(() => ApiClient.hidratarCatalogosLocales().then(() => VistaRecepcion.refrescarClientes()));
-  await abrirRecepcion('MATRIZ-INICIAL');
+  await abrirRecepcion('MATRIZ-INICIAL'); await foto(); await siguiente();
+  await agregar('SRV-COMP-DIAG');
+  const inicial = await confirmar('MATRIZ-INICIAL'); assert.equal(inicial.estatusSync, 'sincronizado');
+  await page.evaluate(() => Promise.all([10, 31].map(dias => DBHelper.guardar(CONFIG.STORES.BITACORA, {
+    idMovimiento: 'MATRIZ-GAR-' + dias, folioOrden: 'TFC-GAR-' + dias, numeroSerie: 'MATRIZ-' + dias,
+    estatusNuevo: 'entregado', estatusSync: 'sincronizado', fecha: Date.now() - dias * 86400000
+  }))).then(() => DBHelper.guardar(CONFIG.STORES.CATALOGO, { codigoServicio: 'MATRIZ-1500', descripcion: 'Fixture umbral exacto',
+    costoManoObra: 1500, costoRefaccionBase: 0, tiempoEstimadoHoras: 1, aplicaGarantia: true })));
+  await context.setOffline(true);
+  await Promise.all([cerrar(api), cerrar(web)]);
+  assert.equal(await page.evaluate(() => navigator.onLine), false);
+
+  await page.evaluate(() => { window.matrizCamara = { llamadas: 0, pistas: [], codificaciones: [] }; });
+  await abrirRecepcion('MATRIZ-MANUAL');
   await caso('P-01', async () => {
     await siguiente(); assert.match(await progreso(), /Evidencia/);
     assert.match(await page.locator('.recepcion__errores:visible').innerText(), /Se requiere al menos 1 fotografía/);
@@ -153,28 +168,35 @@ async function ejecutar() {
     assert.equal(await page.locator('.ubicacion:visible').count(), 0);
     return 'En taller salta ubicación y presenta cinco pasos.';
   });
-  await agregar('SRV-COMP-DIAG');
-  const inicial = await confirmar('MATRIZ-INICIAL'); assert.equal(inicial.estatusSync, 'sincronizado');
+  for (let i = 0; i < 3; i++) await page.getByRole('button', { name: 'Atr\u00e1s', exact: true }).click();
+  await page.locator('input[name="recepcion-tipo"][value="domicilio"]').check();
+  await siguiente(); await siguiente(); await siguiente();
+  const cdp = await context.newCDPSession(page), info = await cdp.send('Target.getTargetInfo');
+  await cdp.send('Browser.setPermission', { permission: { name: 'geolocation' }, setting: 'denied', origin: origen,
+    browserContextId: info.targetInfo.browserContextId });
+  assert.equal(await page.evaluate(() => navigator.permissions.query({ name: 'geolocation' }).then(p => p.state)), 'denied');
+  await page.getByRole('button', { name: 'Registrar ubicación de la visita', exact: true }).click();
+  await campo('ubicacion-calle', 'Calle de prueba 1'); await campo('ubicacion-colonia', 'Centro'); await siguiente();
+  await agregar('MATRIZ-1500');
+  await caso('P-13', async () => { assert.equal(await page.locator('#recepcion-anticipo').isVisible(), false); return 'Servicio fixture $1,500 exactos sin anticipo obligatorio.'; });
+  const manual = await confirmar('MATRIZ-MANUAL');
+  await caso('P-09', async () => {
+    assert.equal(manual.estatusSync, 'pendiente'); assert.equal(manual.geolocalizacionRecepcion.metodo, 'manual');
+    assert.ok(manual.geolocalizacionRecepcion.referenciaManual.calle && manual.geolocalizacionRecepcion.referenciaManual.colonia);
+    return 'Permiso negado mediante CDP; Plan B calle/colonia permite guardar la orden offline.';
+  });
   await caso('P-04', async () => {
     const dimensiones = await page.evaluate(fotos => Promise.all(fotos.map(src => new Promise((resolve, reject) => {
       const imagen = new Image(); imagen.onload = () => resolve([imagen.naturalWidth, imagen.naturalHeight]); imagen.onerror = reject; imagen.src = src;
-    }))), inicial.equipo.fotosEvidenciaBase64);
-    assert.ok(inicial.equipo.fotosEvidenciaBase64.every(f => f.startsWith('data:image/jpeg;base64,')));
+    }))), manual.equipo.fotosEvidenciaBase64);
+    assert.ok(manual.equipo.fotosEvidenciaBase64.every(f => f.startsWith('data:image/jpeg;base64,')));
     assert.ok(dimensiones.every(([ancho, alto]) => ancho === 800 && alto === 450));
     const codificaciones = await page.evaluate(() => window.matrizCamara.codificaciones);
     assert.equal(codificaciones.length, 3);
     assert.ok(codificaciones.every(c => c.tipo === 'image/jpeg' && c.calidad === 0.7 && c.ancho === 800 && c.alto === 450));
     return 'Cámara simulada 1920×1080; canvas JPEG calidad 0.7; tres fotos guardadas en IndexedDB a 800×450.';
   });
-  await page.evaluate(() => Promise.all([10, 31].map(dias => DBHelper.guardar(CONFIG.STORES.BITACORA, {
-    idMovimiento: 'MATRIZ-GAR-' + dias, folioOrden: 'TFC-GAR-' + dias, numeroSerie: 'MATRIZ-' + dias,
-    estatusNuevo: 'entregado', estatusSync: 'sincronizado', fecha: Date.now() - dias * 86400000
-  }))).then(() => DBHelper.guardar(CONFIG.STORES.CATALOGO, { codigoServicio: 'MATRIZ-1500', descripcion: 'Fixture umbral exacto',
-    costoManoObra: 1500, costoRefaccionBase: 0, tiempoEstimadoHoras: 1, aplicaGarantia: true })));
-  await context.setOffline(true);
-  await Promise.all([cerrar(api), cerrar(web)]);
-  assert.equal(await page.evaluate(() => navigator.onLine), false);
-
+  await cdp.send('Browser.setPermission', { permission: { name: 'geolocation' }, setting: 'granted', origin: origen, browserContextId: info.targetInfo.browserContextId });
   await abrirRecepcion('MATRIZ-10', 'domicilio'); await foto(); await siguiente();
   await context.setGeolocation({ latitude: 18.992183, longitude: -99.238474, accuracy: 10 });
   await page.getByRole('button', { name: 'Registrar ubicación de la visita', exact: true }).click();
@@ -228,21 +250,6 @@ async function ejecutar() {
   });
   await caso('P-12', async () => { assert.equal(sinGarantia.esGarantia, false); return 'Entrega de hace 31 días no activa garantía.'; });
 
-  await abrirRecepcion('MATRIZ-MANUAL', 'domicilio'); await foto(); await siguiente();
-  const cdp = await context.newCDPSession(page), info = await cdp.send('Target.getTargetInfo');
-  await cdp.send('Browser.setPermission', { permission: { name: 'geolocation' }, setting: 'denied', origin: origen,
-    browserContextId: info.targetInfo.browserContextId });
-  assert.equal(await page.evaluate(() => navigator.permissions.query({ name: 'geolocation' }).then(p => p.state)), 'denied');
-  await page.getByRole('button', { name: 'Registrar ubicación de la visita', exact: true }).click();
-  await campo('ubicacion-calle', 'Calle de prueba 1'); await campo('ubicacion-colonia', 'Centro'); await siguiente();
-  await agregar('MATRIZ-1500');
-  await caso('P-13', async () => { assert.equal(await page.locator('#recepcion-anticipo').isVisible(), false); return 'Servicio fixture $1,500 exactos sin anticipo obligatorio.'; });
-  const manual = await confirmar('MATRIZ-MANUAL');
-  await caso('P-09', async () => {
-    assert.equal(manual.estatusSync, 'pendiente'); assert.equal(manual.geolocalizacionRecepcion.metodo, 'manual');
-    assert.ok(manual.geolocalizacionRecepcion.referenciaManual.calle && manual.geolocalizacionRecepcion.referenciaManual.colonia);
-    return 'Permiso negado mediante CDP; Plan B calle/colonia permite guardar la orden offline.';
-  });
   await page.evaluate(folio => { location.hash = '#/orden/' + folio; }, inicial.folioOrden);
   await page.locator('.orden__estatus').waitFor();
   const recepcion = JSON.stringify([inicial.equipo, inicial.geolocalizacionRecepcion, inicial.cliente]);
