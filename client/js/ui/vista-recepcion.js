@@ -47,6 +47,9 @@ const VistaRecepcion = (function () {
   // Candado de "Confirmar": no se reinicia al desmontar, para que volver a la
   // pestaña mientras se guarda no permita enviar la misma recepción dos veces.
   let guardando = false;
+  // Un reintento conserva la misma orden: la API pudo aceptarla antes de que
+  // fallara IndexedDB. Cambiar el folio en ese caso duplicaría la recepción.
+  let ordenEnCurso = null;
 
   function estadoInicial() {
     return {
@@ -396,13 +399,15 @@ const VistaRecepcion = (function () {
   // La lectura inicial puede preceder a la hidratación de IndexedDB del arranque.
   // app.js avisa al terminarla sin desmontar la vista ni borrar la búsqueda.
   function refrescarClientes() {
-    if (!vista) return Promise.resolve();
+    if (!vista || guardando || ordenEnCurso) return Promise.resolve();
     const actual = generacion;
     estado.serieVerificada = null;
-    return cargarClientes().then(function () {
+    return Promise.all([cargarClientes(), cargarCatalogo()]).then(function () {
       if (actual !== generacion || !vista || !estado.equipo.numeroSerie.trim()) return;
       return verificarGarantia().then(function () {
-        if (actual === generacion && vista && estado.paso === 6) renderizarConfirmacion();
+        if (actual !== generacion || !vista) return;
+        if (estado.paso === 5) renderizarCotizacion();
+        if (estado.paso === 6) renderizarConfirmacion();
       });
     });
   }
@@ -702,6 +707,10 @@ const VistaRecepcion = (function () {
         catalogo = (Array.isArray(lista) ? lista : [])
           .filter(function (servicio) { return servicio && servicio.codigoServicio; })
           .sort(function (a, b) { return String(a.descripcion).localeCompare(String(b.descripcion), 'es'); });
+        estado.servicios = estado.servicios.map(function (seleccionado) {
+          const vigente = catalogo.find(function (item) { return item.codigoServicio === seleccionado.codigoServicio; });
+          return vigente ? JSON.parse(JSON.stringify(vigente)) : seleccionado;
+        });
         if (catalogo.length === 0) {
           errorCatalogo = 'No hay catálogo de servicios guardado en este teléfono. Conéctate a internet una vez para descargarlo.';
         }
@@ -834,6 +843,7 @@ const VistaRecepcion = (function () {
 
     // RN-05: el anticipo solo se pide (y es obligatorio) si el total supera el umbral.
     partes.campoAnticipo.hidden = !cotizacion.requiereAnticipo;
+    partes.anticipo.required = cotizacion.requiereAnticipo;
     if (cotizacion.requiereAnticipo) {
       partes.anticipo.placeholder = cotizacion.anticipoMinimo.toFixed(2);
     } else if (estado.anticipoPagado !== '') {
@@ -858,6 +868,10 @@ const VistaRecepcion = (function () {
 
   function validarPaso5() {
     if (estado.servicios.length === 0) return ['Agrega al menos un servicio a la cotización.'];
+    if (errorCatalogo) return [errorCatalogo];
+    if (estado.servicios.some(function (servicio) {
+      return !catalogo.some(function (vigente) { return vigente.codigoServicio === servicio.codigoServicio; });
+    })) return ['Un servicio ya no está en el catálogo. Quítalo y selecciona uno vigente.'];
     const cotizacion = cotizacionActual();
     if (cotizacion.requiereAnticipo && estado.anticipoPagado === '') {
       return ['Captura el anticipo recibido (mínimo ' + UI.moneda(cotizacion.anticipoMinimo) + ').'];
@@ -874,8 +888,9 @@ const VistaRecepcion = (function () {
 
   function renderizarConfirmacion() {
     const contenedor = vista.pasos[6];
-    const orden = Orden.crear(datosAsistente());
-    const resultado = ReglasNegocio.validarOrdenCompleta(orden);
+    const orden = ordenEnCurso || Orden.crear(datosAsistente());
+    const resultado = validarRecepcion(orden);
+    vista.confirmar = null;
     const equipo = orden.equipo;
     const resumen = elemento('dl', 'recepcion__resumen');
 
@@ -912,6 +927,8 @@ const VistaRecepcion = (function () {
     });
 
     const nodos = [elemento('h2', 'recepcion__subtitulo', 'Resumen de la recepción'), resumen, fotos];
+    if (ordenEnCurso) nodos.push(elemento('p', 'recepcion__aviso',
+      'Esta recepción está pendiente de guardarse en el teléfono. Reintenta el guardado antes de modificarla.'));
     if (resultado.valida) {
       const confirmarBoton = boton(guardando ? 'Guardando…' : 'Confirmar recepción', confirmar);
       confirmarBoton.classList.add('recepcion__confirmar');
@@ -926,6 +943,21 @@ const VistaRecepcion = (function () {
       nodos.push(elemento('p', 'recepcion__aviso', 'Corrige lo siguiente antes de confirmar:'), lista);
     }
     contenedor.replaceChildren.apply(contenedor, nodos);
+    actualizarBloqueo();
+  }
+
+  function validarRecepcion(orden) {
+    const resultado = ReglasNegocio.validarOrdenCompleta(orden);
+    if (!ordenEnCurso) {
+      validarPaso5().forEach(function (error) {
+        if (resultado.errores.indexOf(error) === -1) resultado.errores.push(error);
+      });
+      if (estado.errorGarantia || estado.serieVerificada !== estado.equipo.numeroSerie.trim()) {
+        resultado.errores.push(estado.errorGarantia || 'Espera a verificar la garantía o vuelve al paso Equipo para reintentar.');
+      }
+      resultado.valida = resultado.errores.length === 0;
+    }
+    return resultado;
   }
 
   // ---------- Navegación ----------
@@ -1002,7 +1034,7 @@ const VistaRecepcion = (function () {
   }
 
   function siguiente() {
-    if (procesando || !vista) return Promise.resolve();
+    if (procesando || guardando || ordenEnCurso || !vista) return Promise.resolve();
     const actual = generacion;
     const paso = estado.paso;
     procesando = true;
@@ -1029,12 +1061,25 @@ const VistaRecepcion = (function () {
   }
 
   function atras() {
+    if (guardando || ordenEnCurso) return;
     const pasos = pasosActivos();
     const posicion = pasos.indexOf(estado.paso);
     if (posicion > 0) irAPaso(pasos[posicion - 1]);
   }
 
   // ---------- Confirmación: Orden → validación → Outbox ----------
+
+  function actualizarBloqueo() {
+    if (!vista) return;
+    const bloqueado = guardando || Boolean(ordenEnCurso);
+    vista.formulario.disabled = bloqueado;
+    vista.atras.disabled = bloqueado;
+    vista.siguiente.disabled = bloqueado || procesando;
+    if (vista.confirmar) {
+      vista.confirmar.disabled = guardando;
+      vista.confirmar.textContent = guardando ? 'Guardando…' : ordenEnCurso ? 'Reintentar guardado' : 'Confirmar recepción';
+    }
+  }
 
   function textoResultado(registro) {
     if (registro.estatusSync === 'sincronizado') {
@@ -1049,27 +1094,45 @@ const VistaRecepcion = (function () {
   function confirmar() {
     if (guardando || !vista) return Promise.resolve();
     const actual = generacion;
-    const orden = Orden.crear(datosAsistente());
-    const validacion = ReglasNegocio.validarOrdenCompleta(orden);
-    if (!validacion.valida) {
-      renderizarConfirmacion();
-      return Promise.resolve();
-    }
+    const cotizacionVista = JSON.stringify(cotizacionActual());
+    const garantiaVista = JSON.stringify(estado.garantia);
 
     // Deshabilitar antes de cualquier promesa: un doble toque no crea dos folios.
     guardando = true;
-    if (vista.confirmar) {
-      vista.confirmar.disabled = true;
-      vista.confirmar.textContent = 'Guardando…';
-    }
+    actualizarBloqueo();
     UI.cargando('Guardando orden…');
 
-    return OutboxService.registrarOrden(orden)
+    return Promise.resolve()
+      .then(function () {
+        if (ordenEnCurso) return;
+        estado.serieVerificada = null;
+        return Promise.all([cargarCatalogo(), verificarGarantia()]);
+      })
+      .then(function () {
+        if (!ordenEnCurso) {
+          if (actual !== generacion || !vista) return;
+          const orden = Orden.crear(datosAsistente());
+          const validacion = validarRecepcion(orden);
+          if (!validacion.valida) {
+            renderizarConfirmacion();
+            return;
+          }
+          if (cotizacionVista !== JSON.stringify(cotizacionActual()) || garantiaVista !== JSON.stringify(estado.garantia)) {
+            UI.toast('La cotización se actualizó. Revisa el resumen y confirma otra vez.', 'aviso');
+            renderizarConfirmacion();
+            return;
+          }
+          ordenEnCurso = orden;
+        }
+        return OutboxService.registrarOrden(ordenEnCurso);
+      })
       .then(function (registro) {
+        if (!registro) return;
         const aviso = textoResultado(registro);
         UI.toast(aviso.texto, aviso.tipo);
         // La recepción ya quedó en el Outbox: se limpia aunque el técnico haya cambiado de pestaña.
         estado = estadoInicial();
+        ordenEnCurso = null;
         guardando = false;
         if (!vista) return;
         if (actual === generacion) Router.ir('#/bandeja');
@@ -1078,23 +1141,25 @@ const VistaRecepcion = (function () {
       .catch(function (error) {
         guardando = false;
         UI.toast('No se pudo guardar la orden: ' + (error && error.message ? error.message : 'error desconocido') +
-          '. Tus datos siguen en el asistente; intenta de nuevo.', 'error');
+          '. Conservamos la misma recepción y su folio para reintentar.', 'error');
         if (vista && estado.paso === 6) renderizarConfirmacion();
       })
       .finally(function () {
+        guardando = false;
+        actualizarBloqueo();
         UI.listo();
       });
   }
 
   function descartar() {
-    if (guardando) return;
+    if (guardando || ordenEnCurso) return;
     if (!window.confirm('¿Descartar la recepción en curso? Se perderán los datos capturados.')) return;
     reiniciar();
   }
 
   // Vuelve al paso 1 con el asistente vacío.
   function reiniciar() {
-    if (guardando) return;
+    if (guardando || ordenEnCurso) return;
     const contenedor = vista ? vista.contenedor : null;
     desmontar();
     estado = estadoInicial();
@@ -1108,6 +1173,9 @@ const VistaRecepcion = (function () {
     generacion++;
 
     const seccion = elemento('section', 'tarjeta recepcion');
+    const formulario = elemento('fieldset', 'recepcion__formulario');
+    const leyenda = elemento('legend', 'solo-lectores', 'Datos de la recepción');
+    formulario.append(leyenda);
     const encabezado = elemento('header', 'recepcion__encabezado');
     const titulo = elemento('h2', 'recepcion__titulo', 'Nueva recepción');
     titulo.tabIndex = -1;
@@ -1130,13 +1198,14 @@ const VistaRecepcion = (function () {
     const botonSiguiente = boton('Siguiente', siguiente);
     navegacion.append(botonAtras, botonSiguiente);
 
-    seccion.append(encabezado);
-    [1, 2, 3, 4, 5, 6].forEach(function (numero) { seccion.append(pasos[numero]); });
-    seccion.append(errores, navegacion);
+    formulario.append(encabezado);
+    [1, 2, 3, 4, 5].forEach(function (numero) { formulario.append(pasos[numero]); });
+    seccion.append(formulario, pasos[6], errores, navegacion);
     contenedor.replaceChildren(seccion);
 
     vista = {
       contenedor: contenedor,
+      formulario: formulario,
       titulo: titulo,
       progreso: progreso,
       pasos: pasos,
@@ -1150,6 +1219,7 @@ const VistaRecepcion = (function () {
     construirPaso5(pasos[5]);
     vista.confirmar = null;
     irAPaso(pasosActivos().indexOf(estado.paso) === -1 ? 1 : estado.paso);
+    actualizarBloqueo();
 
     cargarClientes();
     if (tecnicos.length === 0) cargarTecnicos();

@@ -19,6 +19,110 @@ async function equipoPreparado(h, tipo = 'taller') {
   await h.escribir('recepcion-tipo-equipo', 'computo', 'change');
 }
 
+const servicio = (precio = 350) => ({ codigoServicio: 'SRV-1', descripcion: 'Diagnóstico',
+  costoManoObra: precio, costoRefaccionBase: 0, tiempoEstimadoHoras: 1, aplicaGarantia: true });
+
+async function cotizacionPreparada(h, precio = 350) {
+  h.db.obtenerTodos = store => Promise.resolve(store === 'catalogo_servicios' ? [servicio(precio)] : h.db.clientes);
+  await equipoPreparado(h);
+  await h.boton('Siguiente').emitir('click');
+  h.componentes.evidencia.alCambiar(['data:image/jpeg;base64,AA==']);
+  await h.boton('Siguiente').emitir('click'); await vaciar();
+  await h.boton('Agregar').emitir('click');
+}
+
+test('Cotización: anticipo obligatorio, mínimo y saldo para total superior al umbral', async () => {
+  const h = cargar(); await cotizacionPreparada(h, 1800);
+  await h.boton('Siguiente').emitir('click');
+  assert.match(h.clase('recepcion__errores').textContent, /540/);
+  await h.escribir('recepcion-anticipo', '400');
+  await h.boton('Siguiente').emitir('click');
+  assert.match(h.clase('recepcion__progreso').textContent, /Cotización/);
+  await h.escribir('recepcion-anticipo', '540');
+  assert.match(h.clase('recepcion__saldo').textContent, /1260/);
+  await h.boton('Siguiente').emitir('click');
+  h.boton('Confirmar recepción');
+});
+
+test('Confirmación: reintentar tras fallo local conserva el folio y la orden originales', async () => {
+  const h = cargar(); await cotizacionPreparada(h); await h.boton('Siguiente').emitir('click');
+  const ordenes = [];
+  h.outbox.registrarOrden = orden => {
+    ordenes.push(JSON.parse(JSON.stringify(orden)));
+    return ordenes.length === 1 ? Promise.reject(new Error('Cuota de IndexedDB'))
+      : Promise.resolve({ folio: orden.folioOrden, estatusSync: 'sincronizado' });
+  };
+  await h.boton('Confirmar recepción').emitir('click');
+  assert.equal(h.clase('recepcion__formulario').disabled, true);
+  h.vista.desmontar(); h.vista.montar(h.raiz); await vaciar();
+  assert.equal(h.clase('recepcion__formulario').disabled, true);
+  await h.clase('recepcion__confirmar').emitir('click');
+  assert.equal(ordenes.length, 2);
+  assert.equal(ordenes[0].folioOrden, ordenes[1].folioOrden);
+  assert.equal(ordenes[0].fechaRecepcion, ordenes[1].fechaRecepcion);
+  assert.equal(ordenes[0].equipo.numeroSerie, ordenes[1].equipo.numeroSerie);
+  assert.deepEqual(h.rutas, ['#/bandeja']);
+});
+
+test('Confirmación: doble toque y Atrás durante el guardado no alteran la recepción', async () => {
+  const h = cargar(); await cotizacionPreparada(h); await h.boton('Siguiente').emitir('click');
+  const guardado = pendiente(); let llamadas = 0;
+  h.outbox.registrarOrden = () => { llamadas++; return guardado.promesa; };
+  const confirmar = h.boton('Confirmar recepción');
+  const envio = confirmar.emitir('click'); await vaciar();
+  await confirmar.emitir('click'); await h.boton('Atrás').emitir('click');
+  assert.match(h.clase('recepcion__progreso').textContent, /Confirmación/);
+  assert.equal(llamadas, 1);
+  h.vista.desmontar(); h.vista.montar(h.raiz); await vaciar();
+  assert.equal(h.clase('recepcion__confirmar').disabled, true);
+  guardado.resolver({ folio: 'TFC-PRUEBA', estatusSync: 'pendiente' }); await envio;
+  assert.match(h.clase('recepcion__progreso').textContent, /Cliente y técnico/);
+});
+
+test('Confirmación: un fallo en la revisión final de garantía impide enviar la orden', async () => {
+  const h = cargar(); await cotizacionPreparada(h); await h.boton('Siguiente').emitir('click');
+  h.db.buscarEntregasPorSerie = () => Promise.reject(new Error('Historial inaccesible'));
+  await h.boton('Confirmar recepción').emitir('click');
+  assert.equal(h.envios.length, 0);
+  assert.match(h.raiz.textContent, /garantía/);
+});
+
+test('Cotización: refrescar los datos actualiza la tarifa seleccionada y conserva el buscador', async () => {
+  const h = cargar(); await cotizacionPreparada(h);
+  const buscador = h.campo('recepcion-buscar-servicio');
+  await h.escribir('recepcion-buscar-servicio', 'diagnostico');
+  h.db.obtenerTodos = store => Promise.resolve(store === 'catalogo_servicios' ? [servicio(1800)] : h.db.clientes);
+  await h.vista.refrescarClientes();
+  assert.equal(h.campo('recepcion-buscar-servicio'), buscador);
+  assert.match(h.clase('recepcion__totales').textContent, /1800/);
+  await h.boton('Siguiente').emitir('click');
+  assert.match(h.clase('recepcion__progreso').textContent, /Cotización/);
+});
+
+test('Confirmación: una tarifa actualizada exige revisar el resumen antes de enviar', async () => {
+  const h = cargar(); await cotizacionPreparada(h); await h.boton('Siguiente').emitir('click');
+  h.db.obtenerTodos = store => Promise.resolve(store === 'catalogo_servicios' ? [servicio(450)] : h.db.clientes);
+  await h.boton('Confirmar recepción').emitir('click');
+  assert.equal(h.envios.length, 0);
+  assert.ok(h.avisos.some(aviso => /cotización se actualizó/.test(aviso)));
+  await h.boton('Confirmar recepción').emitir('click');
+  assert.equal(h.envios[0].costoTotal, 450);
+});
+
+test('Cotización: 1500 exactos no requieren anticipo y la garantía elimina mano de obra', async () => {
+  const h = cargar(); await cotizacionPreparada(h, 1500);
+  const anticipo = h.campo('recepcion-anticipo');
+  assert.equal(anticipo.required, false);
+  h.db.buscarEntregasPorSerie = () => Promise.resolve([{ fecha: Date.now(), folioOrden: 'TFC-GARANTIA' }]);
+  await h.vista.refrescarClientes();
+  assert.match(h.clase('recepcion__totales').textContent, /Total\$0.00/);
+  await h.boton('Siguiente').emitir('click');
+  await h.boton('Confirmar recepción').emitir('click');
+  assert.equal(h.envios[0].esGarantia, true);
+  assert.equal(h.envios[0].costoTotal, 0);
+  assert.equal(h.envios[0].anticipoPagado, 0);
+});
+
 test('Recepción: el fallo del historial bloquea el avance y permite reintentar RN-04', async () => {
   const h = cargar(); await equipoPreparado(h);
   h.db.buscarEntregasPorSerie = () => Promise.reject(new Error('IndexedDB inaccesible'));

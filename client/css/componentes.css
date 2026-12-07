@@ -589,6 +589,15 @@
   overflow-y: auto;
 }
 
+.recepcion__formulario {
+  display: grid;
+  gap: var(--espacio-4);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
 .recepcion__servicio {
   display: flex;
   gap: var(--espacio-3);

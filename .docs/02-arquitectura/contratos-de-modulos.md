@@ -150,9 +150,13 @@ Metricas.refaccionesRequeridas(ordenes)
 
 `VistaRecepcion` expone `montar(contenedor)`, `desmontar()`, `reiniciar()` y
 `refrescarClientes(): Promise<void>`. Al terminar la hidratación inicial (también
-si fue parcial), `app.js` llama a `refrescarClientes` para leer los clientes ya
-guardados y revisar otra vez la garantía. Conserva el estado y el buscador;
-si la vista está desmontada, no hace nada.
+si fue parcial), `app.js` llama a `refrescarClientes` para leer clientes y catálogo
+ya guardados, actualizar las tarifas seleccionadas y revisar otra vez la garantía.
+Conserva el estado y los buscadores. Si la vista está desmontada o hay un guardado
+por finalizar, no modifica la recepción. Antes de enviar se revisan catálogo y
+garantía; si cambió la cotización, se pide revisar el resumen y confirmar otra vez.
+Un reintento tras fallo local conserva la orden, el folio y la fecha originales;
+la captura queda bloqueada hasta terminar ese guardado.
 
 ```javascript
 UI.toast(mensaje, tipo)          // tipo: 'info' | 'exito' | 'error' | 'aviso'
