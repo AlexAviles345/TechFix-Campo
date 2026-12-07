@@ -7,6 +7,7 @@
   <meta name="description" content="Recepción y trazabilidad offline de equipos para servicio técnico.">
   <title>TechFix Campo</title>
   <link rel="manifest" href="./manifest.json">
+  <link rel="icon" type="image/png" href="./icons/icon-192.png">
   <link rel="apple-touch-icon" href="./icons/icon-192.png">
   <link rel="stylesheet" href="./css/base.css">
   <link rel="stylesheet" href="./css/layout.css">
@@ -54,10 +55,13 @@
   <script src="./js/helpers/sync-helper.js"></script>
   <script src="./js/helpers/camera-helper.js"></script>
   <script src="./js/helpers/geo-helper.js"></script>
+  <script src="./js/services/api-client.js"></script>
   <script src="./js/services/sync-cliente.js"></script>
   <script src="./js/services/outbox-service.js"></script>
   <script src="./js/domain/orden.js"></script>
   <script src="./js/domain/cotizador.js"></script>
+  <script src="./js/domain/reglas-negocio.js"></script>
+  <script src="./js/domain/estatus.js"></script>
   <!-- helpers: db-helper · sync-helper · camera-helper · geo-helper -->
   <!-- services: api-client · sync-cliente · outbox-service -->
   <!-- domain: orden · cotizador · reglas-negocio · estatus · metricas -->
@@ -65,6 +69,7 @@
   <script src="./js/ui/router.js"></script>
   <script src="./js/ui/paso-evidencia.js"></script>
   <script src="./js/ui/paso-ubicacion.js"></script>
+  <script src="./js/ui/vista-recepcion.js"></script>
   <script src="./js/ui/vista-bandeja.js"></script>
   <!-- pasos y vistas de I2, I3 e I4 se agregan aquí cuando existan -->
   <script src="./js/app.js"></script>

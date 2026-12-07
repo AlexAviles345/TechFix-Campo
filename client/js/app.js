@@ -3,6 +3,15 @@
 
   let eventoInstalacion = null;
 
+  function hidratarCatalogos() {
+    return ApiClient.hidratarCatalogosLocales().catch(function (error) {
+      console.warn('[TechFix] No se pudieron actualizar los catálogos.', error.message);
+      UI.toast('No se pudieron actualizar todos los datos. Usa los datos locales disponibles.', 'aviso');
+    }).then(function () {
+      if (typeof VistaRecepcion !== 'undefined') return VistaRecepcion.refrescarClientes();
+    });
+  }
+
   function actualizarIndicadorRed() {
     const badge = document.getElementById('badge-red');
     if (!badge) return;
@@ -95,6 +104,12 @@
     registrarVistasDisponibles();
     Router.iniciar();
     configurarInstalacion();
+    hidratarCatalogos();
+    if ('serviceWorker' in navigator) {
+      // En la primera visita las consultas iniciales pueden preceder al SW.
+      // Repetir tras clients.claim() llena también la Cache API, sin recargar.
+      navigator.serviceWorker.addEventListener('controllerchange', hidratarCatalogos, { once: true });
+    }
     window.addEventListener('load', registrarServiceWorker);
     if (typeof SyncCliente !== 'undefined') {
       SyncCliente.iniciar({ alSincronizar: function () { if (typeof VistaBandeja !== 'undefined') VistaBandeja.refrescar(); } });

@@ -2,6 +2,14 @@
 
 Diseño de `client/sw.js`. Dueño: Integrante 1 (el bloque `sync` es del Integrante 3). Los contenedores también se describen en [modelo-de-datos › Cache API](./modelo-de-datos.md#cache-api).
 
+El SW implementa App Shell Cache First, catálogos con TTL (T1.4) e historial/detalle Network First con FIFO (T1.5). `ApiClient.obtenerHistorialOrdenes(filtros)` y `obtenerOrden(folio)` usan esta última estrategia sin cambiar sus contratos.
+
+Listas y detalles comparten un máximo de 25 respuestas en `techfix-historial-v1`, con la URL completa (incluidos filtros) como llave. Cada respuesta de red correcta se estampa con `x-sw-timestamp`. `Cache.put()` reinserta una consulta actualizada al final; leerla desde caché sin red no cambia el orden. `limpiarFIFO()` elimina `keys()[0]` recursivamente hasta cumplir el límite. Las escrituras y limpiezas se serializan para evitar expulsiones inconsistentes ante consultas simultáneas.
+
+Sólo un fallo de conexión activa el fallback a la misma consulta guardada. Un HTTP 4xx/5xx conserva su estado y no reemplaza la copia anterior. Sin red ni copia se devuelve 503 JSON. Un fallo de Cache Storage no impide entregar una respuesta de red correcta. Nunca se recuperan órdenes desde la caché de catálogos o del App Shell.
+
+`ApiClient.hidratarCatalogosLocales()` se ejecuta al abrir la app sin bloquear las vistas. En la primera visita se repite al recibir `controllerchange`, porque las consultas anteriores a `clients.claim()` aún no pasan por el SW. El catálogo se reemplaza en una transacción; los clientes se actualizan por llave para conservar clientes nuevos locales. Las entregas de los últimos 30 días se copian a la bitácora para RN-04 (hasta 100 por consulta, límite actual de la API). Se conserva lo local si falla la red.
+
 ## Contenedores de Cache API
 
 | Contenedor | Contenido | Estrategia | Límite |
@@ -15,9 +23,10 @@ Diseño de `client/sw.js`. Dueño: Integrante 1 (el bloque `sync` es del Integra
 ```text
 petición
  ├─ método ≠ GET ──────────────────────────▶ no se intercepta (Network Only; si falla, el .catch del cliente encola)
- ├─ mismo origen (App Shell) ──────────────▶ Cache First; si es navegación sin red → ./index.html
  ├─ API /catalogo-servicios|/tecnicos|/clientes ▶ cacheFirstConTTL(req, ttl)
- ├─ API /ordenes… ─────────────────────────▶ networkFirstFIFO(req)
+ ├─ API /ordenes o /ordenes/:folio ────────▶ networkFirstFIFO(req)
+ ├─ otra ruta de la API ──────────────────▶ no se intercepta
+ ├─ mismo origen (App Shell) ──────────────▶ Cache First; si es navegación sin red → ./index.html
  └─ otro origen ───────────────────────────▶ no se intercepta
 ```
 
@@ -32,34 +41,30 @@ function cacheFirstConTTL(request, ttlMs) {
         .then(function (red) {
           if (!red.ok) return enCache || red;
           return estampar(red).then(function (estampada) {      // inyecta x-sw-timestamp
-            cache.put(request, estampada.clone());
-            return estampada;
+            return cache.put(request, estampada.clone()).then(function () { return estampada; });
           });
         })
         .catch(function () {
-          return enCache || respuestaSinConexion();              // D-08: vencida antes que nada
+          return enCache || respuestaSinConexion(request);       // D-08: vencida antes que nada
         });
     });
   });
 }
 
 function networkFirstFIFO(request) {
-  return fetch(request)
-    .then(function (red) {
-      if (!red.ok) return red;
-      return estampar(red).then(function (estampada) {
-        return caches.open(CACHE_HISTORIAL).then(function (cache) {
-          return cache.put(request, estampada.clone())
-            .then(function () { return limpiarFIFO(CACHE_HISTORIAL, CONFIG.HISTORIAL_LIMITE_FIFO); })
-            .then(function () { return estampada; });
-        });
-      });
-    })
-    .catch(function () {
-      return caches.match(request).then(function (enCache) {
-        return enCache || respuestaSinConexion();
-      });
-    });
+  return fetch(request).then(function (red) {
+    if (!red.ok) return red;
+    return estampar(red.clone()).then(function (estampada) {
+      // guardarHistorial encola put + limpiarFIFO como una operación secuencial.
+      return guardarHistorial(request, estampada)
+        .catch(function () { /* conservar la respuesta aunque falle el almacenamiento */ })
+        .then(function () { return estampada; });
+    }).catch(function () { return red; });
+  }, function () {
+    return caches.open(CACHE_HISTORIAL).then(function (cache) { return cache.match(request); })
+      .then(function (enCache) { return enCache || respuestaSinConexion(request); })
+      .catch(function () { return respuestaSinConexion(request); });
+  });
 }
 ```
 

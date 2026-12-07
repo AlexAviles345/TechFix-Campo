@@ -130,9 +130,9 @@ Cotizador.calcular(serviciosSeleccionados, { esGarantia })
   //     requiereAnticipo, anticipoMinimo }
 Cotizador.validarAnticipo(cotizacion, anticipoPagado) // → { valido, mensaje, saldoPendiente }
 
-ReglasNegocio.validarEvidencia(fotos)                          // RN-01
+ReglasNegocio.validarEvidencia(fotos)                          // RN-01 → { valida, mensaje }
 ReglasNegocio.determinarGarantia(entregasPrevias, ahoraMs)     // RN-04 → { esGarantia, folioOrigen }
-ReglasNegocio.validarUbicacion(tipoRecepcion, geolocalizacion) // RN-03 (nota obligatoria si discrepa)
+ReglasNegocio.validarUbicacion(tipoRecepcion, geolocalizacion) // RN-03 → { valida, mensaje }; nota obligatoria si discrepa
 ReglasNegocio.validarOrdenCompleta(orden)                      // → { valida, errores: [] }
 ReglasNegocio.esRecepcionEditable(orden)                       // RN-07
 
@@ -147,6 +147,16 @@ Metricas.refaccionesRequeridas(ordenes)
 ```
 
 ## `UI` y `Router` (I1)
+
+`VistaRecepcion` expone `montar(contenedor)`, `desmontar()`, `reiniciar()` y
+`refrescarClientes(): Promise<void>`. Al terminar la hidratación inicial (también
+si fue parcial), `app.js` llama a `refrescarClientes` para leer clientes y catálogo
+ya guardados, actualizar las tarifas seleccionadas y revisar otra vez la garantía.
+Conserva el estado y los buscadores. Si la vista está desmontada o hay un guardado
+por finalizar, no modifica la recepción. Antes de enviar se revisan catálogo y
+garantía; si cambió la cotización, se pide revisar el resumen y confirmar otra vez.
+Un reintento tras fallo local conserva la orden, el folio y la fecha originales;
+la captura queda bloqueada hasta terminar ese guardado.
 
 ```javascript
 UI.toast(mensaje, tipo)          // tipo: 'info' | 'exito' | 'error' | 'aviso'

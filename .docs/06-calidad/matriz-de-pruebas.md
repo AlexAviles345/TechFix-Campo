@@ -1,6 +1,20 @@
 # Matriz de pruebas
 
+## Pruebas automáticas de catálogos (T1.4)
+
+Desde `server/`, ejecutar `npm run test:pwa` para catálogos y `npm test` para el contrato HTTP. `test/pwa.catalogos.test.js` usa el ejecutor nativo de Node y carga los módulos reales de `../client/` en un contexto aislado, sin dependencias adicionales en la PWA. Se ejecuta desde el repositorio completo; las pruebas HTTP de Jenkins siguen siendo independientes de `client/`. Comprueba los límites de TTL, renovación y timestamp, fallback vencido, respuesta 503 sin copia, cuota agotada, enrutamiento, errores de API e hidratación sin modificar el Outbox. Estas pruebas usan dobles de Cache API e IndexedDB; las pruebas de navegador de abajo siguen siendo necesarias.
+
+Para verificar en DevTools: abrir la PWA con red, esperar al SW activo y ejecutar `ApiClient.hidratarCatalogosLocales().then(console.log).catch(console.error)`. Revisar `techfix-datos-v1` (catálogo, clientes y técnicos, con `x-sw-timestamp`) e IndexedDB (`catalogo_servicios`, `clientes_frecuentes` y entregas en `bitacora_taller`). Activar Offline y consultar `ApiClient.obtenerCatalogoServicios()`; debe recuperar la copia, y una recarga debe conservar los registros locales. Una consulta de historial nueva, con filtros distintos o expulsada por FIFO, puede causar un aviso de actualización incompleta sin borrar los datos locales.
+
+## Pruebas automáticas de historial (T1.5)
+
+`npm run test:pwa` también ejecuta `test/pwa.historial.test.js`. Cubre prioridad de red, fallback exacto, respuestas 503, aislamiento de contenedores, 30 consultas simultáneas con límite de 25, limpieza recursiva, inserciones renovadas frente a lecturas offline, límite compartido por listas y detalles, fallos de cuota/almacenamiento, errores HTTP y rutas/métodos excluidos.
+
+En DevTools, con el SW activo, ejecutar 30 consultas distintas a `ApiClient.obtenerHistorialOrdenes({ numeroSerie: 'PRUEBA-' + indice })`, esperar a que terminen y revisar las llaves de `techfix-historial-v1`: deben quedar 25. Activar Offline y repetir una URL conservada: recupera su copia. Una URL nueva o expulsada debe rechazar con HTTP 503 y un mensaje legible. Repetir con `ApiClient.obtenerOrden(folio)` para verificar que el detalle comparte el mismo límite.
+
 ## Matriz de pruebas por regla de negocio
+
+`npm run test:pwa` desde `server/` también ejecuta `test/pwa.negocio.test.js`: evidencia, GPS y Plan B, precisión y rangos válidos, garantía de menos de 30 días sin aceptar entregas futuras, validación integral de órdenes, cotización, transiciones secuenciales, liquidación/prueba funcional y bloqueo de recepción sincronizada. Usa los módulos reales del dominio sin DOM ni dependencias adicionales.
 
 Responsable de ejecutarla: Integrante 4 (T4.7). Cada fila se prueba **offline** salvo que diga lo contrario. Marca ✅/❌ y la fecha.
 
@@ -29,6 +43,30 @@ Responsable de ejecutarla: Integrante 4 (T4.7). Cada fila se prueba **offline** 
 | P-21 | RN-07 | Cambiar estatus de una orden sincronizada offline | Se crea movimiento `pendiente` en `bitacora_taller`; la orden no se reescribe |
 
 ## Pruebas técnicas (DevTools)
+
+### Regresiones del asistente (T4.3/T4.4, PR #55 y #56)
+
+Desde `server/`, `npm run test:pwa` incluye trece pruebas en
+`test/pwa.recepcion.test.js` sobre la vista y los módulos de dominio reales.
+Cubren fallo y reintento del historial de garantía, cambio de serie mientras se
+consulta, consultas simultáneas, descarte con promesas pendientes, hidratación
+inicial de clientes y conservación de fotos/ubicación al cambiar de vista.
+La cotización cubre umbral exacto, mínimo y saldo del anticipo, garantía y tarifas
+actualizadas. La confirmación cubre doble toque, bloqueo de edición, revisión
+final de garantía, confirmación adicional si cambió el precio y reintento con
+el mismo folio tras fallar IndexedDB, incluso después de cambiar de vista.
+El DOM y los componentes de hardware se sustituyen en esas pruebas; no validan
+el comportamiento de un teléfono físico.
+
+En navegador Chromium/Edge se comprobaron además los pasos 1–4 y 6 con datos
+semilla, cámara de prueba y GPS simulado: pre-permiso, captura JPEG y apagado,
+nota por discrepancia, resumen, salto de ubicación para taller y recarga offline.
+T4.4 añade el paso 5 y el envío con la API Express y repositorios en memoria,
+IndexedDB y Outbox reales: respuesta 201, reintento idempotente 200 después de
+fallo local, rechazo 422 y guardado pendiente sin conexión. Android/iOS físicos
+quedan en las pruebas de dispositivos; no se usa MySQL de producción.
+
+### Matriz técnica
 
 | ID | Qué | Cómo | Esperado |
 |---|---|---|---|
