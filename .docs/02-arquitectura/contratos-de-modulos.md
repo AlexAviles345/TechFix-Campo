@@ -39,7 +39,8 @@ Ningún número mágico de las reglas se escribe fuera de `CONFIG.REGLAS`.
 | `obtenerPorIndice(store, indice, valor)` | `Promise<Array>` | `index.getAll(valor)` |
 | `reemplazarTodos(store, items)` | `Promise<number>` | `clear()` + `put()` en **una** transacción. Para hidratar el catálogo. |
 | `guardarOrdenNueva(orden)` | `Promise<folio>` | Transacción **multi-store** `['outbox_ordenes','clientes_frecuentes']`: guarda la orden y hace upsert del cliente. |
-| `registrarMovimiento(movimiento)` | `Promise<idMovimiento>` | Transacción **multi-store** `['bitacora_taller','outbox_ordenes']`: agrega el movimiento y actualiza `estatusReparacion` / pagos de la orden. |
+| `incorporarOrdenServidor(orden)` | `Promise<orden>` | Lee e inserta solo si no existe, en una transacción sobre `outbox_ordenes`. Conserva la copia local si apareció durante la consulta remota. La vista prepara la copia remota con `estatusSync: 'sincronizado'`. |
+| `registrarMovimiento(movimiento)` | `Promise<idMovimiento>` | Transacción **multi-store** `['bitacora_taller','outbox_ordenes']`: agrega el movimiento y actualiza `estatusReparacion` / pagos de la orden. Resta pagos en centavos enteros (D-07). |
 | `actualizarOrden(folio, cambios)` | `Promise<orden>` | **Guardia RN-07**: si la orden está `sincronizado` y `cambios` toca un campo protegido, rechaza con `codigo: 'RN-07'`. |
 | `marcarOrden(folio, estatusSync, motivo?)` | `Promise<void>` | `pendiente` / `sincronizado` / `rechazado`. |
 | `marcarMovimiento(id, estatusSync, motivo?)` | `Promise<void>` | Igual, sobre `bitacora_taller`. |
@@ -147,6 +148,12 @@ Metricas.refaccionesRequeridas(ordenes)
 ```
 
 ## `UI` y `Router` (I1)
+
+`VistaOrden` expone `montar(contenedor, { folio })`, `desmontar()` y
+`refrescar(): Promise<void>`. La actualización conserva los campos de un cambio
+abierto si el siguiente estatus sigue siendo válido. Un movimiento con fallo de
+guardado local conserva UUID y datos para reintentarse al volver al mismo folio.
+La finalización de un guardado no modifica ni atribuye su aviso a otro folio.
 
 `VistaRecepcion` expone `montar(contenedor)`, `desmontar()`, `reiniciar()` y
 `refrescarClientes(): Promise<void>`. Al terminar la hidratación inicial (también

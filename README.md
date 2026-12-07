@@ -7,7 +7,7 @@ PWA para recepción de equipos en campo y trazabilidad de reparaciones, con alma
 - **Swagger:** https://techfix-campo.duckdns.org/api-docs/
 - **Especificación:** [actividad inicial](.docs/actividad_Inicial.md).
 
-El App Shell, el asistente de recepción con cotización y confirmación, la bandeja y los módulos de persistencia, sincronización, hardware, reglas y caché están integrados. Las vistas de detalle y taller se incorporan según el [plan de trabajo](.docs/04-proceso/plan-de-trabajo.md); una ruta cuya vista aún no existe muestra «Módulo en integración».
+El App Shell, el asistente de recepción con cotización y confirmación, la bandeja, el detalle con cambios de estatus y los módulos de persistencia, sincronización, hardware, reglas y caché están integrados. El panel de taller se incorpora según el [plan de trabajo](.docs/04-proceso/plan-de-trabajo.md); una ruta cuya vista aún no existe muestra «Módulo en integración».
 
 ## Ejecutar en local
 
