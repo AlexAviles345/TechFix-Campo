@@ -434,9 +434,8 @@
   gap: var(--espacio-2);
 }
 
-.recepcion__paso[hidden],
-.recepcion__errores[hidden],
-.recepcion__garantia[hidden] {
+/* .boton (inline-flex) y .campo (grid) le ganan al [hidden] del navegador. */
+.recepcion [hidden] {
   display: none;
 }
 
