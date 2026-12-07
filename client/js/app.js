@@ -7,6 +7,8 @@
     return ApiClient.hidratarCatalogosLocales().catch(function (error) {
       console.warn('[TechFix] No se pudieron actualizar los catálogos.', error.message);
       UI.toast('No se pudieron actualizar todos los datos. Usa los datos locales disponibles.', 'aviso');
+    }).then(function () {
+      if (typeof VistaRecepcion !== 'undefined') return VistaRecepcion.refrescarClientes();
     });
   }
 

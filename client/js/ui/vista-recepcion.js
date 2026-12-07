@@ -40,6 +40,7 @@ const VistaRecepcion = (function () {
   let errorTecnicos = '';
   let ubicacionMontadaPara = null;   // idCliente con el que está montado PasoUbicacion
   let procesando = false;
+  let consultaGarantia = null;
 
   function estadoInicial() {
     return {
@@ -63,6 +64,7 @@ const VistaRecepcion = (function () {
       accesorioOtro: '',
       garantia: { esGarantia: false, folioOrigen: null },
       serieVerificada: null,         // serie con la que se calculó `garantia`
+      errorGarantia: '',
       geolocalizacionRecepcion: null,
       ubicacionDeCliente: null,      // idCliente con el que se registró la ubicación
       servicios: [],                 // paso 5 (T4.4)
@@ -232,6 +234,7 @@ const VistaRecepcion = (function () {
   function renderizarCliente() {
     if (!vista) return;
     const zona = vista.paso1.zonaCliente;
+    vista.paso1.resultados = null;
 
     if (estado.modoCliente === 'nuevo') {
       const nuevo = estado.clienteNuevo;
@@ -268,6 +271,7 @@ const VistaRecepcion = (function () {
     buscador.placeholder = 'Nombre o teléfono';
     buscador.value = estado.busquedaCliente;
     const resultados = elemento('ul', 'recepcion__resultados');
+    vista.paso1.resultados = resultados;
     resultados.setAttribute('aria-live', 'polite');
     buscador.addEventListener('input', function () {
       estado.busquedaCliente = buscador.value;
@@ -372,14 +376,28 @@ const VistaRecepcion = (function () {
         clientes = lista.slice().sort(function (a, b) {
           return String(a.nombreCompleto).localeCompare(String(b.nombreCompleto), 'es');
         });
-        renderizarCliente();
+        if (vista.paso1.resultados) renderizarResultados(vista.paso1.resultados);
       })
       .catch(function () {
         if (actual !== generacion) return;
         clientesCargados = true;
-        renderizarCliente();
+        if (vista.paso1.resultados) renderizarResultados(vista.paso1.resultados);
         UI.toast('No se pudieron leer los clientes guardados. Captura un cliente nuevo.', 'aviso');
       });
+  }
+
+  // La lectura inicial puede preceder a la hidratación de IndexedDB del arranque.
+  // app.js avisa al terminarla sin desmontar la vista ni borrar la búsqueda.
+  function refrescarClientes() {
+    if (!vista) return Promise.resolve();
+    const actual = generacion;
+    estado.serieVerificada = null;
+    return cargarClientes().then(function () {
+      if (actual !== generacion || !vista || !estado.equipo.numeroSerie.trim()) return;
+      return verificarGarantia().then(function () {
+        if (actual === generacion && vista && estado.paso === 6) renderizarConfirmacion();
+      });
+    });
   }
 
   function validarPaso1() {
@@ -415,6 +433,7 @@ const VistaRecepcion = (function () {
       if (serie.value.trim() !== estado.serieVerificada) {
         estado.garantia = { esGarantia: false, folioOrigen: null };
         estado.serieVerificada = null;
+        estado.errorGarantia = '';
         renderizarGarantia();
       }
     });
@@ -469,7 +488,10 @@ const VistaRecepcion = (function () {
   function renderizarGarantia() {
     if (!vista) return;
     const aviso = vista.paso2.aviso;
-    if (estado.garantia.esGarantia) {
+    if (estado.errorGarantia) {
+      aviso.textContent = estado.errorGarantia;
+      aviso.hidden = false;
+    } else if (estado.garantia.esGarantia) {
       aviso.textContent = 'Reingreso por garantía (orden ' + estado.garantia.folioOrigen + '). Mano de obra ' +
         UI.moneda(0) + '.';
       aviso.hidden = false;
@@ -481,30 +503,42 @@ const VistaRecepcion = (function () {
 
   // Regresa una promesa: "Siguiente" la espera para no avanzar con una garantía sin revisar.
   function verificarGarantia() {
+    const actual = generacion;
     const serie = estado.equipo.numeroSerie.trim();
     if (!serie) {
       estado.garantia = { esGarantia: false, folioOrigen: null };
       estado.serieVerificada = null;
+      estado.errorGarantia = '';
       renderizarGarantia();
       return Promise.resolve();
     }
     if (serie === estado.serieVerificada) return Promise.resolve();
+    if (consultaGarantia && consultaGarantia.serie === serie && consultaGarantia.generacion === actual) {
+      return consultaGarantia.promesa;
+    }
 
-    return DBHelper.buscarEntregasPorSerie(serie)
+    const consulta = { serie: serie, generacion: actual };
+    consultaGarantia = consulta;
+    estado.errorGarantia = '';
+    consulta.promesa = Promise.resolve()
+      .then(function () { return DBHelper.buscarEntregasPorSerie(serie); })
       .then(function (entregas) {
-        return ReglasNegocio.determinarGarantia(entregas, Date.now());
-      })
-      .catch(function () {
-        UI.toast('No se pudo revisar el historial de garantía de esta serie.', 'aviso');
-        return { esGarantia: false, folioOrigen: null };
-      })
-      .then(function (resultado) {
-        // Si la serie cambió mientras se consultaba, este resultado ya no aplica.
-        if (estado.equipo.numeroSerie.trim() !== serie) return;
-        estado.garantia = resultado;
+        if (actual !== generacion || consultaGarantia !== consulta || estado.equipo.numeroSerie.trim() !== serie) return;
+        estado.garantia = ReglasNegocio.determinarGarantia(entregas, Date.now());
         estado.serieVerificada = serie;
         renderizarGarantia();
+      })
+      .catch(function () {
+        if (actual !== generacion || consultaGarantia !== consulta || estado.equipo.numeroSerie.trim() !== serie) return;
+        estado.garantia = { esGarantia: false, folioOrigen: null };
+        estado.serieVerificada = null;
+        estado.errorGarantia = 'No se pudo revisar el historial de garantía. Pulsa Siguiente para reintentar.';
+        renderizarGarantia();
+      })
+      .finally(function () {
+        if (consultaGarantia === consulta) consultaGarantia = null;
       });
+    return consulta.promesa;
   }
 
   function validarPaso2() {
@@ -658,7 +692,16 @@ const VistaRecepcion = (function () {
   function validarPaso(paso) {
     if (paso === 1) return Promise.resolve(validarPaso1());
     if (paso === 2) {
-      return verificarGarantia().then(validarPaso2);
+      const actual = generacion;
+      return verificarGarantia().then(function () {
+        if (actual !== generacion) return [];
+        if (estado.equipo.numeroSerie.trim() && estado.serieVerificada !== estado.equipo.numeroSerie.trim() && !estado.errorGarantia) {
+          return validarPaso(2);   // espera también la serie escrita durante la consulta
+        }
+        const errores = validarPaso2();
+        if (estado.errorGarantia) errores.push(estado.errorGarantia);
+        return errores;
+      });
     }
     if (paso === 3) {
       const evidencia = ReglasNegocio.validarEvidencia(estado.equipo.fotosEvidenciaBase64);
@@ -733,9 +776,10 @@ const VistaRecepcion = (function () {
         irAPaso(pasos[pasos.indexOf(paso) + 1]);
       })
       .catch(function () {
-        UI.toast('No se pudo validar el paso. Intenta de nuevo.', 'error');
+        if (actual === generacion && vista) UI.toast('No se pudo validar el paso. Intenta de nuevo.', 'error');
       })
       .finally(function () {
+        if (actual !== generacion) return;
         procesando = false;
         if (vista) vista.siguiente.disabled = false;
       });
@@ -815,6 +859,7 @@ const VistaRecepcion = (function () {
 
   function desmontar() {
     generacion++;
+    consultaGarantia = null;
     procesando = false;
     PasoEvidencia.desmontar();   // nunca dejar la cámara encendida al salir
     PasoUbicacion.desmontar();
@@ -825,6 +870,7 @@ const VistaRecepcion = (function () {
   return {
     montar: montar,
     desmontar: desmontar,
+    refrescarClientes: refrescarClientes,
     reiniciar: reiniciar
   };
 })();

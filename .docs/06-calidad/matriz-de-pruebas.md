@@ -44,6 +44,24 @@ Responsable de ejecutarla: Integrante 4 (T4.7). Cada fila se prueba **offline** 
 
 ## Pruebas técnicas (DevTools)
 
+### Regresiones del asistente (T4.3, PR #55)
+
+Desde `server/`, `npm run test:pwa` incluye seis pruebas en
+`test/pwa.recepcion.test.js` sobre la vista y los módulos de dominio reales.
+Cubren fallo y reintento del historial de garantía, cambio de serie mientras se
+consulta, consultas simultáneas, descarte con promesas pendientes, hidratación
+inicial de clientes y conservación de fotos/ubicación al cambiar de vista.
+El DOM y los componentes de hardware se sustituyen en esas pruebas; no validan
+el comportamiento de un teléfono físico.
+
+En navegador Chromium/Edge se comprobaron además los pasos 1–4 y 6 con datos
+semilla, cámara de prueba y GPS simulado: pre-permiso, captura JPEG y apagado,
+nota por discrepancia, resumen, salto de ubicación para taller y recarga offline.
+El paso 5 y el envío de la orden corresponden a T4.4; Android/iOS físicos quedan
+en las pruebas de dispositivos.
+
+### Matriz técnica
+
 | ID | Qué | Cómo | Esperado |
 |---|---|---|---|
 | T-01 | App Shell offline | Network → Offline → recargar | La app carga completa |

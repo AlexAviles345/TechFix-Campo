@@ -148,6 +148,12 @@ Metricas.refaccionesRequeridas(ordenes)
 
 ## `UI` y `Router` (I1)
 
+`VistaRecepcion` expone `montar(contenedor)`, `desmontar()`, `reiniciar()` y
+`refrescarClientes(): Promise<void>`. Al terminar la hidratación inicial (también
+si fue parcial), `app.js` llama a `refrescarClientes` para leer los clientes ya
+guardados y revisar otra vez la garantía. Conserva el estado y el buscador;
+si la vista está desmontada, no hace nada.
+
 ```javascript
 UI.toast(mensaje, tipo)          // tipo: 'info' | 'exito' | 'error' | 'aviso'
 UI.cargando(texto) / UI.listo()
