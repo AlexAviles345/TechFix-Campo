@@ -65,7 +65,7 @@ const VistaTaller = (function () {
   // avanzada es la más reciente: una local con un cambio aún sin sincronizar, o
   // la del servidor si otro teléfono ya la movió. Con empate gana el servidor.
   function unirOrdenes(remotas, locales) {
-    const porFolio = {};
+    const porFolio = Object.create(null);
     remotas.forEach(function (orden) {
       if (!orden || !orden.folioOrden) return;
       porFolio[orden.folioOrden] = Object.assign({}, orden, {
@@ -75,6 +75,7 @@ const VistaTaller = (function () {
     locales.forEach(function (orden) {
       if (!orden || !orden.folioOrden) return;
       const remota = porFolio[orden.folioOrden];
+      if (remota && orden.estatusSync === 'rechazado') return;
       if (!remota || indice(orden.estatusReparacion) > indice(remota.estatusReparacion)) {
         porFolio[orden.folioOrden] = orden;
       }
@@ -85,18 +86,26 @@ const VistaTaller = (function () {
 
   function cargarDatos() {
     const remotas = ApiClient.obtenerHistorialOrdenes({ limite: LIMITE_HISTORIAL })
-      .then(function (ordenes) { return { ok: true, ordenes: Array.isArray(ordenes) ? ordenes : [] }; })
+      .then(function (ordenes) {
+        if (!Array.isArray(ordenes)) throw new Error('Historial inválido.');
+        return { ok: true, ordenes: ordenes };
+      })
       .catch(function () { return { ok: false, ordenes: [] }; });
     const locales = DBHelper.obtenerTodos(CONFIG.STORES.ORDENES)
-      .catch(function () { return []; });
+      .then(function (ordenes) {
+        if (!Array.isArray(ordenes)) throw new Error('Órdenes locales inválidas.');
+        return { ok: true, ordenes: ordenes };
+      })
+      .catch(function () { return { ok: false, ordenes: [] }; });
 
     return Promise.all([remotas, locales]).then(function (resultados) {
       const api = resultados[0];
       return {
         apiDisponible: api.ok,
+        localesDisponibles: resultados[1].ok,
         totalRemotas: api.ordenes.length,
-        totalLocales: resultados[1].length,
-        ordenes: unirOrdenes(api.ordenes, resultados[1])
+        totalLocales: resultados[1].ordenes.length,
+        ordenes: unirOrdenes(api.ordenes, resultados[1].ordenes)
       };
     });
   }
@@ -139,7 +148,7 @@ const VistaTaller = (function () {
     const carga = Metricas.cargaPorEstatus(ordenes);
     const rechazadas = ordenes.filter(function (orden) { return orden.estatusSync === 'rechazado'; }).length;
     const nodo = seccion('Carga de trabajo', carga.total + (carga.total === 1 ? ' orden' : ' órdenes') +
-      ' en el periodo consultado' + (rechazadas > 0
+      ' en esta consulta' + (rechazadas > 0
         ? ' (sin contar ' + rechazadas + (rechazadas === 1 ? ' rechazada' : ' rechazadas') + ' por el servidor).'
         : '.'), true);
     const tarjetas = elemento('ul', 'taller__tarjetas');
@@ -261,17 +270,23 @@ const VistaTaller = (function () {
   }
 
   function renderizar(datos) {
+    const avisos = [];
     if (!datos.apiDisponible) {
-      vista.aviso.textContent = 'Datos sin conexión: solo se muestran las órdenes guardadas en este dispositivo.';
+      avisos.push('Datos sin conexión: no se pudo obtener el historial del servidor.');
     } else if (!navigator.onLine) {
-      vista.aviso.textContent = 'Sin conexión: se muestran los datos de la última consulta guardada.';
-    } else {
-      vista.aviso.textContent = '';
+      avisos.push('Sin conexión: se muestran los datos de la última consulta guardada.');
     }
+    if (!datos.localesDisponibles) avisos.push('No se pudieron leer las órdenes de este dispositivo.');
+    vista.aviso.textContent = avisos.join(' ');
     vista.aviso.hidden = vista.aviso.textContent === '';
+    if (!datos.apiDisponible && !datos.localesDisponibles) {
+      vista.fuente.textContent = 'Sin datos disponibles';
+      vista.cuerpo.replaceChildren(elemento('p', 'taller__vacio', 'No hay fuentes de datos disponibles. Pulsa Actualizar para reintentar.'));
+      return;
+    }
     vista.fuente.textContent = datos.ordenes.length + (datos.ordenes.length === 1 ? ' orden' : ' órdenes') +
       ' · ' + datos.totalRemotas + ' del servidor · ' + datos.totalLocales + ' en este dispositivo · actualizado ' +
-      UI.fecha(Date.now());
+      UI.fecha(Date.now()) + '. Historial limitado a las ' + LIMITE_HISTORIAL + ' órdenes más recientes del servidor.';
     vista.cuerpo.replaceChildren(
       renderCarga(datos.ordenes),
       renderRefacciones(datos.ordenes),

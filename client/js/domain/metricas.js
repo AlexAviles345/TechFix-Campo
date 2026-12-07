@@ -49,7 +49,7 @@ const Metricas = (function () {
   // Servicios con refacción en órdenes aún no entregadas: lo que el taller debe
   // tener a la mano. → [{ codigoServicio, descripcion, cantidad, costoRefaccionTotal }]
   function refaccionesRequeridas(ordenes) {
-    const grupos = {};
+    const grupos = Object.create(null);
     vigentes(ordenes).forEach(function (orden) {
       if (orden.estatusReparacion === 'entregado') return;
       servicios(orden).forEach(function (servicio) {
@@ -83,15 +83,17 @@ const Metricas = (function () {
   // con un decimal. null cuando no hay entregas con fechas válidas.
   // → { global, porTipoEquipo: { computo: 12.5, ... }, entregadas }
   function tiempoPromedioAtencionHoras(ordenes) {
-    const sumas = {};
+    const sumas = Object.create(null);
     let sumaGlobal = 0;
     let entregadas = 0;
 
     vigentes(ordenes).forEach(function (orden) {
       if (orden.estatusReparacion !== 'entregado') return;
-      const recepcion = Number(orden.fechaRecepcion);
-      const entrega = Number(orden.fechaEntrega);
-      if (!Number.isFinite(recepcion) || !Number.isFinite(entrega) || entrega < recepcion) return;
+      const recepcion = orden.fechaRecepcion;
+      const entrega = orden.fechaEntrega;
+      if (typeof recepcion !== 'number' || typeof entrega !== 'number' ||
+          !Number.isFinite(recepcion) || !Number.isFinite(entrega) ||
+          recepcion < 0 || entrega < recepcion) return;
 
       const duracion = entrega - recepcion;
       const tipo = (orden.equipo && orden.equipo.tipoEquipo) || 'sin_tipo';
@@ -102,7 +104,7 @@ const Metricas = (function () {
       entregadas++;
     });
 
-    const porTipoEquipo = {};
+    const porTipoEquipo = Object.create(null);
     Object.keys(sumas).forEach(function (tipo) {
       porTipoEquipo[tipo] = redondearUnDecimal(sumas[tipo].total / sumas[tipo].cantidad / MS_POR_HORA);
     });
@@ -118,8 +120,8 @@ const Metricas = (function () {
   // → { servicios: [{ codigoServicio, descripcion, cantidad }], tiposEquipo: [{ tipoEquipo, cantidad }] }
   function fallasRecurrentes(ordenes, top) {
     const limite = Number.isInteger(top) && top > 0 ? top : 5;
-    const porServicio = {};
-    const porTipo = {};
+    const porServicio = Object.create(null);
+    const porTipo = Object.create(null);
 
     vigentes(ordenes).forEach(function (orden) {
       servicios(orden).forEach(function (servicio) {

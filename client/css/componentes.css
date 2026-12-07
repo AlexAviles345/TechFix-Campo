@@ -49,6 +49,10 @@
   border-color: var(--color-borde);
 }
 
+.boton--secundario:hover {
+  color: #fff;
+}
+
 .tarjeta {
   padding: var(--espacio-5);
   background: var(--color-superficie);
@@ -920,10 +924,6 @@
 .taller__titulo {
   margin: 0;
   font-size: clamp(1.25rem, 4vw, 1.7rem);
-}
-
-.taller__encabezado .boton--secundario:hover {
-  background: var(--color-fondo);
 }
 
 .taller__encabezado .boton:disabled {
