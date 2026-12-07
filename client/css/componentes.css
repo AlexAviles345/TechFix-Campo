@@ -49,6 +49,10 @@
   border-color: var(--color-borde);
 }
 
+.boton--secundario:hover {
+  color: #fff;
+}
+
 .tarjeta {
   padding: var(--espacio-5);
   background: var(--color-superficie);
@@ -669,4 +673,454 @@
 .recepcion__confirmar:disabled {
   opacity: 0.7;
   cursor: progress;
+}
+
+/* === Integrante 4: detalle de orden y cambio de estatus === */
+
+.orden {
+  display: grid;
+  gap: var(--espacio-4);
+  max-width: 48rem;
+  margin: 0 auto;
+}
+
+.orden [hidden] {
+  display: none;
+}
+
+.orden__volver {
+  font-weight: 700;
+}
+
+.orden__titulo {
+  margin: 0;
+  font-size: clamp(1.25rem, 4vw, 1.7rem);
+  overflow-wrap: anywhere;
+}
+
+.orden__cuerpo,
+.orden__seccion,
+.orden__encabezado,
+.orden__cambio,
+.orden__cotizacion {
+  display: grid;
+  gap: var(--espacio-3);
+}
+
+.orden__seccion {
+  padding-top: var(--espacio-4);
+  border-top: 1px solid var(--color-borde);
+}
+
+.orden__subtitulo {
+  margin: 0;
+  font-size: 1.1rem;
+}
+
+.orden__insignias {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--espacio-2);
+  align-items: center;
+}
+
+.orden__estatus {
+  padding: 0.3rem 0.75rem;
+  color: #fff;
+  font-weight: 800;
+  background: var(--color-primario);
+  border-radius: 999px;
+}
+
+.orden__estatus--entregado {
+  background: var(--color-exito);
+}
+
+.orden__mensaje,
+.orden__nota {
+  margin: 0;
+  color: var(--color-texto-suave);
+}
+
+.orden__aviso,
+.orden__error {
+  margin: 0;
+  color: var(--color-error);
+  font-weight: 700;
+}
+
+.orden__bloqueo {
+  margin: 0;
+  padding: var(--espacio-3) var(--espacio-4);
+  color: #573400;
+  font-weight: 700;
+  background: #fff4df;
+  border-left: 0.3rem solid var(--color-acento);
+  border-radius: 0.5rem;
+}
+
+.orden__flujo {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: var(--espacio-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: paso;
+}
+
+.orden__flujo-paso {
+  padding: var(--espacio-2);
+  color: var(--color-texto-suave);
+  font-size: 0.85rem;
+  font-weight: 700;
+  text-align: center;
+  border-bottom: 0.25rem solid var(--color-borde);
+}
+
+.orden__flujo-paso--hecho {
+  color: var(--color-exito);
+  border-bottom-color: var(--color-exito);
+}
+
+.orden__flujo-paso--actual {
+  color: var(--color-primario);
+  border-bottom-color: var(--color-acento);
+}
+
+.orden__cambio {
+  padding: var(--espacio-4);
+  background: var(--color-fondo);
+  border-radius: var(--radio);
+}
+
+.orden__casilla {
+  display: inline-flex;
+  gap: var(--espacio-2);
+  align-items: center;
+  min-height: 2.75rem;
+  font-weight: 700;
+}
+
+.orden__casilla input {
+  width: 1.25rem;
+  height: 1.25rem;
+  accent-color: var(--color-primario);
+}
+
+.orden__acciones {
+  display: flex;
+  gap: var(--espacio-3);
+  justify-content: flex-end;
+}
+
+.orden__acciones .boton:disabled {
+  opacity: 0.7;
+  cursor: progress;
+}
+
+.orden__datos {
+  display: grid;
+  grid-template-columns: minmax(8rem, max-content) 1fr;
+  gap: var(--espacio-2) var(--espacio-4);
+  margin: 0;
+}
+
+.orden__datos dt {
+  color: var(--color-texto-suave);
+  font-weight: 700;
+}
+
+.orden__datos dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.orden__totales {
+  padding: var(--espacio-3) var(--espacio-4);
+  background: var(--color-fondo);
+  border-radius: 0.5rem;
+}
+
+.orden__fotos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--espacio-2);
+}
+
+.orden__fotos .evidencia__miniatura {
+  width: 7rem;
+}
+
+.orden__cotizacion {
+  overflow-x: auto;
+}
+
+.orden__tabla {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+}
+
+.orden__tabla th,
+.orden__tabla td {
+  padding: var(--espacio-2);
+  text-align: left;
+  border-bottom: 1px solid var(--color-borde);
+}
+
+.orden__tabla th {
+  color: var(--color-texto-suave);
+  font-weight: 700;
+}
+
+.orden__tabla td:nth-child(n+2) {
+  white-space: nowrap;
+}
+
+.orden__historial {
+  display: grid;
+  gap: var(--espacio-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+@media (max-width: 30rem) {
+  .orden__datos {
+    grid-template-columns: 1fr;
+  }
+
+  .orden__datos dd {
+    margin-bottom: var(--espacio-2);
+  }
+
+  .orden__flujo {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+/* === Integrante 4: panel de taller === */
+
+.taller {
+  display: grid;
+  gap: var(--espacio-4);
+  max-width: 60rem;
+  margin: 0 auto;
+}
+
+.taller [hidden] {
+  display: none;
+}
+
+.taller__encabezado {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--espacio-3);
+  align-items: center;
+  justify-content: space-between;
+}
+
+.taller__titulo {
+  margin: 0;
+  font-size: clamp(1.25rem, 4vw, 1.7rem);
+}
+
+.taller__encabezado .boton:disabled {
+  opacity: 0.7;
+  cursor: progress;
+}
+
+.taller__cuerpo {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+  gap: var(--espacio-4);
+}
+
+.taller__seccion {
+  display: grid;
+  align-content: start;
+  gap: var(--espacio-3);
+  min-width: 0;
+  padding: var(--espacio-4);
+  background: var(--color-fondo);
+  border-radius: var(--radio);
+}
+
+.taller__seccion--ancha {
+  grid-column: 1 / -1;
+}
+
+.taller__columnas {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+  gap: var(--espacio-4);
+}
+
+.taller__columnas > div {
+  display: grid;
+  align-content: start;
+  gap: var(--espacio-3);
+  min-width: 0;
+}
+
+.taller__subtitulo,
+.taller__subtitulo-menor {
+  margin: 0;
+}
+
+.taller__subtitulo {
+  font-size: 1.1rem;
+}
+
+.taller__subtitulo-menor {
+  font-size: 0.95rem;
+  color: var(--color-texto-suave);
+}
+
+.taller__nota,
+.taller__vacio {
+  margin: 0;
+  color: var(--color-texto-suave);
+}
+
+.taller__aviso {
+  margin: 0;
+  padding: var(--espacio-3) var(--espacio-4);
+  color: #573400;
+  font-weight: 700;
+  background: #fff4df;
+  border-left: 0.3rem solid var(--color-acento);
+  border-radius: 0.5rem;
+}
+
+.taller__tarjetas {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: var(--espacio-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.taller__tarjeta,
+.taller__destacado {
+  display: grid;
+  gap: var(--espacio-1);
+  margin: 0;
+  padding: var(--espacio-3);
+  background: var(--color-superficie);
+  border-top: 0.3rem solid var(--color-primario);
+  border-radius: 0.5rem;
+}
+
+.taller__tarjeta--diagnostico {
+  border-top-color: var(--color-acento);
+}
+
+.taller__tarjeta--reparado {
+  border-top-color: var(--color-aviso);
+}
+
+.taller__tarjeta--entregado {
+  border-top-color: var(--color-exito);
+}
+
+.taller__cifra {
+  font-size: 1.6rem;
+  font-weight: 800;
+  line-height: 1.1;
+}
+
+.taller__etiqueta {
+  color: var(--color-texto-suave);
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.taller__barras {
+  display: grid;
+  gap: var(--espacio-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.taller__barra {
+  display: grid;
+  gap: var(--espacio-1);
+}
+
+.taller__barra-texto {
+  display: flex;
+  gap: var(--espacio-3);
+  justify-content: space-between;
+  font-size: 0.9rem;
+}
+
+.taller__barra-texto span {
+  overflow-wrap: anywhere;
+}
+
+.taller__barra-texto strong {
+  white-space: nowrap;
+}
+
+.taller__barra-pista {
+  height: 0.6rem;
+  overflow: hidden;
+  background: var(--color-borde);
+  border-radius: 999px;
+}
+
+.taller__barra-relleno {
+  height: 100%;
+  background: var(--color-primario);
+  border-radius: 999px;
+}
+
+.taller__barra--diagnostico .taller__barra-relleno {
+  background: var(--color-acento);
+}
+
+.taller__barra--reparado .taller__barra-relleno {
+  background: var(--color-aviso);
+}
+
+.taller__barra--entregado .taller__barra-relleno {
+  background: var(--color-exito);
+}
+
+.taller__historial {
+  overflow-x: auto;
+}
+
+.taller__tabla {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+}
+
+.taller__tabla th,
+.taller__tabla td {
+  padding: var(--espacio-2);
+  text-align: left;
+  vertical-align: middle;
+  border-bottom: 1px solid var(--color-borde);
+}
+
+.taller__tabla th {
+  color: var(--color-texto-suave);
+  font-weight: 700;
+}
+
+.taller__folio {
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+@media (max-width: 30rem) {
+  .taller__tarjetas {
+    grid-template-columns: repeat(2, 1fr);
+  }
 }

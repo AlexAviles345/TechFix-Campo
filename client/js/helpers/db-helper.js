@@ -144,13 +144,27 @@ const DBHelper = (function () {
         if (!orden) throw new Error('No existe la orden ' + movimiento.folioOrden);
 
         orden.estatusReparacion = movimiento.estatusNuevo;
-        orden.saldoPendiente -= movimiento.pagoRecibido ?? 0;
+        orden.saldoPendiente = (Math.round(orden.saldoPendiente * 100) -
+          Math.round((movimiento.pagoRecibido ?? 0) * 100)) / 100;
         if (movimiento.pruebaFuncional != null) orden.pruebaFuncional = movimiento.pruebaFuncional;
         if (movimiento.estatusNuevo === 'entregado') orden.fechaEntrega = movimiento.fecha;
         ordenes.put(orden);
       });
       return movimiento.idMovimiento;
     });
+  }
+
+  // Una consulta remota nunca reemplaza una recepción o movimientos locales
+  // que aparecieron mientras se descargaba. La decisión es transaccional.
+  function incorporarOrdenServidor(orden) {
+    let resultado;
+    return ejecutar(CONFIG.STORES.ORDENES, 'readwrite', function (tx, observar) {
+      const store = tx.objectStore(CONFIG.STORES.ORDENES);
+      observar(store.get(orden.folioOrden), function (local) {
+        resultado = local || orden;
+        if (!local) store.add(orden);
+      });
+    }).then(function () { return resultado; });
   }
 
   function modificarRegistro(store, llave, modificar) {
@@ -246,7 +260,7 @@ const DBHelper = (function () {
 
   return {
     abrirDB, guardar, obtener, obtenerTodos, obtenerPorIndice, eliminar, reemplazarTodos,
-    guardarOrdenNueva, registrarMovimiento, actualizarOrden, marcarOrden, marcarMovimiento,
+    guardarOrdenNueva, registrarMovimiento, incorporarOrdenServidor, actualizarOrden, marcarOrden, marcarMovimiento,
     obtenerPendientes, buscarEntregasPorSerie, guardarEntregasServidor
   };
 })();

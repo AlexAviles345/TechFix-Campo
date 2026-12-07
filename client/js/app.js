@@ -112,7 +112,11 @@
     }
     window.addEventListener('load', registrarServiceWorker);
     if (typeof SyncCliente !== 'undefined') {
-      SyncCliente.iniciar({ alSincronizar: function () { if (typeof VistaBandeja !== 'undefined') VistaBandeja.refrescar(); } });
+      SyncCliente.iniciar({ alSincronizar: function () {
+        if (typeof VistaBandeja !== 'undefined') VistaBandeja.refrescar();
+        if (typeof VistaOrden !== 'undefined') VistaOrden.refrescar();
+        if (typeof VistaTaller !== 'undefined') VistaTaller.refrescar();
+      } });
     }
   }
 
